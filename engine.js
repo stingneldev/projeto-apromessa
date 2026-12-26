@@ -529,6 +529,6 @@ const Engine = (() => {
   function lostPass(m) { const b = m.ball; if (b.target && b.last === m.u && m.u) { m.st.lost++; rate(m, -.06); } }
   /* em casa sem sofrer gol, o goleiro e a defesa ganham nota no fim */
   const fecho = m => m.u && m.score[1] === 0 && (DEF.includes(m.u.r) || m.u.r === 'VOL') ? (m.u.r === 'GOL' ? .8 : .5) : 0;
-  return { versao: 'Beta · versão 0.9.3', FORMAS, BATE, JFALTA, JPEN, trocaJeito, zona, arco, vagaDe, fecho, mira, caminho, G, W, H, CY, GOAL, BAR, BOXX, BOXY, create, update, offside, near };
+  return { versao: 'Beta · versão 0.9.4', FORMAS, BATE, JFALTA, JPEN, trocaJeito, zona, arco, vagaDe, fecho, mira, caminho, G, W, H, CY, GOAL, BAR, BOXX, BOXY, create, update, offside, near };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

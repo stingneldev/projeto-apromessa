@@ -227,13 +227,29 @@ const Career = (() => {
     if (S.age >= 31) for (const k in S.attrs) S.attrs[k] -= (k === 'rit' || k === 'fis' ? 1.7 : .7) * (S.age - 29) / 3;
     S.review = { ...rec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
   }
+  /* o que cada clube exige para contratar: um geral mínimo ligado ao nível do elenco dele, que sobe ou desce conforme notas, idade, vitrine, ambiente e carência na posição. Nada disso passa por cima do limite duro */
+  const carente = (S, c) => { let h = 7; for (const k of c.id + S.year + (POS[S.pos].gk ? 'G' : S.pos)) h = (h * 31 + k.charCodeAt(0)) >>> 0; return (h >>> 5) % 100 < 45; };
+  function exige(S, c, nota = (S.review || {}).nota || 6) {
+    const L = c.lvl, X = LEAGUES[c.lg], j = S.review && S.review.j !== undefined ? S.review.j : 20, id = S.age, quer = carente(S, c);
+    let g = L - (L >= 86 ? 3 : L >= 80 ? 3.5 : 4);
+    g += clamp((6.8 - nota) * 1.6, -2.5, 2) + (j < 8 ? 1.5 : 0); // temporada boa ajuda, pouco jogo atrapalha
+    g += id <= 19 ? -2 : id <= 21 ? -1.5 : id <= 23 ? -.5 : id >= 31 && L >= 72 ? (id - 30) * .8 : 0; // promessa vale aposta; veterano precisa provar
+    g += X.tier - LEAGUES[club(S).lg].tier > 1.3 ? 2 : 0; // quem joga longe da vitrine é menos visto
+    g += (S.r.vestiario < 25 ? 1 : 0) + (quer ? -1 : 1);
+    g = Math.max(g, L - (L >= 86 ? 5 : L >= 80 ? 6 : 7)); if (c.lg === 'SAU') g = Math.max(g, id >= 30 ? 70 : 73);
+    return { geral: Math.ceil(g), fama: c.lg === 'SAU' ? 40 : L >= 88 ? 45 : L >= 84 ? 28 : L >= 80 ? 12 : 0, quer };
+  }
+  const aceita = (S, c, folga = 0) => { const e = exige(S, c), o = ovr(S); return o + folga >= e.geral && (S.r.fama >= e.fama || (c.lg !== 'SAU' && o >= c.lvl)); };
   function offers(S) { // propostas do mercado
-    const o = ovr(S), f = S.r.fama, me = club(S), res = [], saudi = Math.random() < .5 ? 1.5 : -1, nota = S.review.nota || 6, pull = o + (nota - 6.6) * 4 + f * .04; const wage = c => Math.round(LEAGUES[c.lg].sal * Math.pow(1.055, c.lvl - LEAGUES[c.lg].base) * (1 + Math.max(0, o - c.lvl) * .06) * (1 + f / 120) * (S.flags.valeria ? 1.2 : 1) * rnd(.9, 1.15));
-    const ok = S.clubs.filter(c => c.id !== me.id && LEAGUES[c.lg] && (c.lg === 'SAU' ? o >= 68 && f > 30 : c.lvl <= pull + 2 && c.lvl >= pull - 12)); const byLg = {};
-    ok.map(c => [c, Math.random() + (LEAGUES[c.lg].eu ? .3 : c.lg === 'SAU' ? saudi : 0) + (c.lvl - pull) * .03]).sort((a, b) => b[1] - a[1]).map(x => x[0]).forEach(c => { byLg[c.lg] = (byLg[c.lg] || 0) + 1; if (byLg[c.lg] <= (c.lg === 'SAU' ? 1 : 2) && res.length < 5) res.push({ id: c.id, sal: wage(c), luva: Math.round(wage(c) * rnd(4, 9)) }); });
+    const o = ovr(S), f = S.r.fama, me = club(S), res = [], saudi = Math.random() < .5 ? 1.2 : -1, nota = S.review.nota || 6; const wage = c => Math.round(LEAGUES[c.lg].sal * Math.pow(1.055, c.lvl - LEAGUES[c.lg].base) * (1 + Math.max(0, o - c.lvl) * .06) * (1 + f / 120) * (S.flags.valeria ? 1.2 : 1) * rnd(.9, 1.15));
+    const porque = c => { const e = exige(S, c); return o >= c.lvl + 3 ? 'Quer você como estrela do time' : S.age <= 21 && o < c.lvl - 2 ? 'Aposta no seu futuro' : e.quer ? `Procura ${POS[S.pos].nome.toLowerCase()}` : o >= c.lvl ? 'Chega para ser titular' : 'Chega para disputar posição'; }, junta = (c, x) => ({ id: c.id, sal: wage(c), luva: Math.round(wage(c) * rnd(4, 9)), pede: exige(S, c).geral, pq: porque(c), ...x });
+    const mundo = S.clubs.filter(c => c.id !== me.id && LEAGUES[c.lg]), ok = mundo.filter(c => c.lvl >= Math.min(o - 12, 76) && aceita(S, c)), byLg = {}, max = clamp(3 + (nota >= 7.2) + (f >= 45) - (nota < 5.8), 2, 5);
+    ok.map(c => [c, Math.random() + (LEAGUES[c.lg].eu ? .3 : c.lg === 'SAU' ? saudi : 0) + Math.abs(c.lvl - o) * -.05 + (carente(S, c) ? .35 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]).forEach(c => { byLg[c.lg] = (byLg[c.lg] || 0) + 1; if (byLg[c.lg] <= (c.lg === 'SAU' ? 1 : 2) && res.length < max) res.push(junta(c)); });
     const home = club(S, S.homeId); if (me.id !== home.id && !res.some(r => r.id === home.id)) res.push({ id: home.id, sal: Math.max(3, Math.round(wage(home) * .7)), luva: 0, home: true });
-    if (S.flags.amigoChama && S.rafa.club !== me.id && !res.some(r => r.id === S.rafa.club)) { const c = club(S, S.rafa.club); res.unshift({ id: c.id, sal: wage(c), luva: wage(c) * 3, rafa: true }); }
-    return { stay: { id: me.id, sal: Math.max(S.salary, wage(me)), luva: 0 }, list: res };
+    if (S.flags.amigoChama && S.rafa.club !== me.id && !res.some(r => r.id === S.rafa.club)) { const c = club(S, S.rafa.club); if (LEAGUES[c.lg] && aceita(S, c, 3) && o >= c.lvl - 9) res.unshift(junta(c, { luva: wage(c) * 3, rafa: true, pq: 'Indicação de quem joga lá' })); } // a indicação ajuda, mas não faz milagre
+    /* clubes maiores que já observam: o que falta para cada um */
+    const lg = {}, olho = mundo.filter(c => c.lg !== 'SAU' && c.lvl > me.lvl && !res.some(r => r.id === c.id) && !aceita(S, c)).map(c => ({ id: c.id, l: c.lvl, ...exige(S, c) })).filter(x => x.geral - o <= 7).sort((a, b) => b.l - a.l).filter(x => { const k = club(S, x.id).lg; return lg[k] ? false : lg[k] = 1; }).slice(0, 3).map(({ id, geral, fama }) => ({ id, geral, fama }));
+    return { stay: { id: me.id, sal: Math.max(S.salary, wage(me)), luva: 0 }, list: res, olho };
   }
   function sign(S, of) {
     const moved = of.id !== S.clubId; S.salary = of.sal; S.money += of.luva;
@@ -245,6 +261,6 @@ const Career = (() => {
     if (S.season === 1 && !S.flags.rafaSaiu) return; const c = inLg(S, lg).filter(x => x.id !== S.clubId).sort((a, b) => Math.abs(a.lvl - S.rafa.ovr) - Math.abs(b.lvl - S.rafa.ovr)); S.rafa.club = c[ri(0, 2)].id;
   }
   const fmt = k => k >= 1000 ? `R$ ${(k / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : `R$ ${Math.round(k)} mil`;
-  return { criaRival, rival, forcaRival, clima, migrate, LEAGUES, NAC, torneio, faseCup, POS, ATTR, ACT, SEQ, FASE, create, newSeason, rounds, ovr, club, league, match, role, startMin, facesRafa, effAttrs, partial, quick, finish, standings, artilheiros, activity, treina, DESAFIO, metaPos, desafia, cobra, fx, over, called, startWC, endSeason, offers, sign, placeRafa, fmt, round, clamp, ri, pick, kind };
+  return { criaRival, rival, forcaRival, clima, migrate, LEAGUES, NAC, torneio, faseCup, POS, ATTR, ACT, SEQ, FASE, create, newSeason, rounds, ovr, club, league, match, role, startMin, facesRafa, effAttrs, partial, quick, finish, standings, artilheiros, activity, treina, DESAFIO, metaPos, desafia, cobra, fx, over, called, startWC, endSeason, offers, exige, aceita, sign, placeRafa, fmt, round, clamp, ri, pick, kind };
 })();
 if (typeof module !== 'undefined') module.exports = Career;
