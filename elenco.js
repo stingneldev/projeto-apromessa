@@ -1,0 +1,39 @@
+/* Jogadores e uniformes reais (dezembro de 2026). A pesquisa fica em times.js; aqui o texto vira gente e pano. */
+const Elenco = (() => {
+  const T = typeof TIMES !== 'undefined' ? TIMES : require('./times.js'), D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
+  const PELE = ['#f3c6a0', '#e0ac7e', '#c68650', '#8f5632', '#5f3823'], COR = ['#1d1412', '#3f2417', '#7a4322', '#b9772f', '#e3b544', '#e9e4d8', '#e5281c', '#8d898c'];
+  const CAB = { a: 'curto', b: 'degrade', c: 'raspado', d: 'careca', e: 'social', f: 'topete', g: 'franja', h: 'moicano', i: 'cacheado', j: 'black', k: 'nago', l: 'trancas', m: 'dreads', n: 'coque', o: 'ondulado', p: 'longo', q: 'rabo', r: 'cacheadao' }, BAR = ['nada', 'rala', 'cavanhaque', 'bigode', 'cheia'];
+  const chave = c => !c ? '' : (c.conf || (c.id === 'N' && !c.lg) ? '#' : '') + c.nome, feito = new Map(), panos = new Map();
+  /* onze titulares, na ordem das vagas da formação, e depois o banco */
+  function de(c) {
+    const k = chave(c); if (!T.E[k]) return []; let l = feito.get(k);
+    if (!l) feito.set(k, l = T.E[k].split(';').map((x, i) => { const [num, nome, v, pos] = x.split(','); return { i, num: +num, nome, pos, look: v ? { skin: PELE[+v[0]], hair: CAB[v[1]], hc: COR[+v[2]], barba: BAR[+v[3]] } : null }; })); return l;
+  }
+  /* veste os 22 com nome, número e rosto; quem entra no lugar do titular é você */
+  function escala(ps, my, opp, u) {
+    [my, opp].forEach((c, t) => { const l = de(c); if (l.length < 11) return; const usado = new Set(u && t === 0 ? [u.num] : []), nove = ps.find(p => p.team === t && p.rafa), rv = ps.find(p => p.team === t && p.rv); for (const p of [nove, rv]) if (p) usado.add(p.num);
+      for (const p of ps) { if (p.team !== t || p === u || p.rafa || p.rv) continue; const j = l[p.i]; p.nome = j.nome; p.look = j.look; let n = j.num; if (!n || usado.has(n)) { n = 0; for (const q of [p.num, 13, 14, 16, 17, 18, 20, 21, 23, 25, 27, 28]) if (!usado.has(q) && !l.slice(0, 11).some(o => o.num === q)) { n = q; break; } } p.num = n || 30 + p.i; usado.add(p.num); } });
+  }
+  /* quem faz os gols: peso pela função na formação */
+  const PESO = { GOL: 0, LAT: .5, ZAG: .7, VOL: .6, MEI: 2, PON: 3.4, ATA: 6 };
+  function goleador(c, fora, sorte = Math.random) { const l = de(c); if (l.length < 11) return null; const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js'), F = E.FORMAS[D.forma(c)]; const op = l.map((j, i) => [j, i < 11 ? PESO[F[i].r] : .35]).filter(([j]) => j.i !== 11 && j.i !== fora); let s = sorte() * op.reduce((a, x) => a + x[1], 0); for (const [j, w] of op) if ((s -= w) < 0) return j; return op[0][0]; }
+  /* ---------- uniformes ---------- */
+  const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', hx = s => '#' + s;
+  function uni(ref) { // "Clube/0" titular, "Clube/1" reserva, "Clube/2" terceiro
+    let u = panos.get(ref); if (u !== undefined) return u; const i = ref.lastIndexOf('/'), t = T.U[ref.slice(0, i)], p = t && t.split(';')[+ref.slice(i + 1)]; if (!p) { panos.set(ref, null); return null; }
+    const [cs, m, pu, s, k, n, f, b] = p.split(','), g = new Uint8Array(210); for (let j = 0; j < b.length; j++) { const v = AB.indexOf(b[j]); g[j * 3] = v >> 4; g[j * 3 + 1] = v >> 2 & 3; g[j * 3 + 2] = v & 3; }
+    u = { ref, c: cs.match(/.{6}/g).map(hx), m: hx(m), p: hx(pu), s: hx(s), k: hx(k), n: hx(n), f: +f[0], l: +f[1], g }; const q = [0, 0, 0, 0]; for (let j = 0; j < 208; j++) q[g[j]]++; u.media = [1, 3, 5].map(j => Math.round(u.c.reduce((a, c, e) => a + parseInt(c.slice(j, j + 2), 16) * q[e], 0) / 208)); panos.set(ref, u); return u;
+  }
+  const dif = (a, b) => Math.abs(a.media[0] - b.media[0]) + Math.abs(a.media[1] - b.media[1]) + Math.abs(a.media[2] - b.media[2]);
+  const ref = (c, i = 0) => { const r = chave(c) + '/' + i; return uni(r) ? r : null; };
+  /* quem joga em casa usa a titular; o visitante troca se as duas se confundem */
+  function par(my, opp, casa = true, pr) { const [a, b] = casa ? [my, opp] : [opp, my], A = (pr != null && casa && ref(a, pr)) || ref(a); if (!A) return null; const op = [pr != null && !casa ? ref(b, pr) : null, ref(b, 0), ref(b, 1), ref(b, 2)].filter(Boolean); if (!op.length) return null; const bom = q => op.find(r => dif(uni(q), uni(r)) > 190), B0 = bom(A); if (!B0 && !(casa && pr != null)) for (const i of [1, 2]) { const q = ref(a, i), r = q && bom(q); if (r) return casa ? [q, r] : [r, q]; } /* nenhuma do visitante contrasta: o mandante troca */ const B = B0 || op.sort((x, y) => dif(uni(A), uni(y)) - dif(uni(A), uni(x)))[0]; return casa ? [A, B] : [B, A]; }
+  /* o que cada time veste neste jogo: a sua escolha vale para os dois; a do seu clube fica lembrada, em casa e fora */
+  const jogo = (S, m) => [S.year, S.week, m.k, m.fase, m.opp.nome].join('|');
+  function kits(S, m) { const u = S.unis, casa = m.home !== false, meu = u && u.c === chave(m.my); if (u && u.k === jogo(S, m)) { const a = ref(m.my, u.a), b = ref(m.opp, u.b); if (a && b) return [a, b]; } return par(m.my, m.opp, casa, meu ? u[casa ? 'casa' : 'fora'] : null); }
+  function escolhe(S, m, a, b, mudou) { const c = chave(m.my), u = S.unis && S.unis.c === c ? S.unis : { c }; Object.assign(u, { k: jogo(S, m), a, b }); if (mudou) u[m.home !== false ? 'casa' : 'fora'] = a; S.unis = u; }
+  /* figurantes das cenas: o companheiro de verdade, com a camisa de verdade (nunca falam) */
+  const colega = (S, n) => { const c = S.wc ? { nome: 'Brasil', conf: 'S' } : S.clubs && Career.club(S); if (!c) return {}; const l = de(c), r = ref(c), q = l.length > 10 && l[1 + n % 10]; return { ...(q && q.look ? q.look : {}), ...(q && q.num && q.num !== S.num ? { num: q.num } : {}), ...(r ? { uni: r } : {}) }; };
+  return { dif, kits, escolhe, colega, de, escala, goleador, uni, ref, par, PELE, COR, tem: c => !!T.E[chave(c)] };
+})();
+if (typeof module !== 'undefined') module.exports = Elenco;

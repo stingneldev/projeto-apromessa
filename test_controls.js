@@ -1,0 +1,7 @@
+const E=require('./engine.js');const [pos='ATA',lv=60,n=40]=process.argv.slice(2);let s={g:0,a:0,r:0,sh:0,sot:0,p:0,ok:0,t:0,us:0,th:0,red:0};
+for(let k=0;k<n;k++){const L=+lv,m=E.create({pos,attrs:{rit:62,fin:60,pas:58,dri:60,def:45,fis:55},lvl:[L,L],dur:180,userPen:true,skill:+(process.argv[5]||.93)});let hold=0,ph=0,i=0;
+while(!m.over&&i++<40000){const u=m.u,b=m.ball,I={x:0,y:0};if(m.mode==='bp'&&m.taker===u){const B=m.bp;if(B.gol&&B.t<.55)I.x=B.tipo==='penalti'?1:-.4;else if(B.t>.7)I.shoot=m.charge<(B.gol?E.zona(m)[0]:.5)}else if(b.owner===u){const gd=Math.hypot(E.W-u.x,E.CY-u.y),op=E.near(m,u,1);I.x=1;I.y=(E.CY-u.y)/12;if(op.d<4)I.y+=u.y>op.p.y?.8:-.8;I.sprint=op.d>5;if(gd<17){I.y=u.y>E.CY?-.8:.8;I.shoot=hold++<22}else{hold=0;if(op.d<2.5||ph){ph++;I.pass=ph<6;if(ph>8)ph=0}}}
+else{hold=0;ph=0;if(m.poss===0){const lim=Math.max(...[0],b.x);const tx=Math.min(E.W*.85,b.x+14),ln=E.offside(m,u);I.x=ln?-1:Math.sign(tx-u.x);I.y=Math.sign(E.CY-6-u.y)*(Math.abs(E.CY-6-u.y)>2?1:0);I.pass=i%100<4}else if(b.owner&&Math.hypot(b.x-u.x,b.y-u.y)<16){I.x=(b.x-u.x)/3;I.y=(b.y-u.y)/3;I.shoot=Math.hypot(b.x-u.x,b.y-u.y)<2&&i%40<3}else I.x=Math.sign(E.W*.5-u.x)*.6}
+if(b.target===u&&!b.owner){I.x=I.y=0}E.update(m,1/60,I);m.ev.length=0}
+const t=m.st;s.g+=t.goals;s.a+=t.assists;s.r+=m.rating;s.sh+=t.shots;s.sot+=t.sot;s.p+=t.passes;s.ok+=t.passOk;s.t+=t.tackles;s.us+=m.score[0];s.th+=m.score[1];s.red+=t.red}
+console.log(pos,Object.entries(s).map(([k,v])=>k+' '+(v/n).toFixed(2)).join(' '))

@@ -1,0 +1,4 @@
+/* goleiro com controle humano simulado: parado, e reagindo com atraso */
+const E=require('./engine.js');for(const [nome,at] of [['parado',null],['reage 0.25s',.25],['reage 0.4s',.4]].filter((_,i)=>!process.argv[2]||+process.argv[2]===i)){let s={gs:0,sv:0,r:0,p:0,ok:0},n=10;
+for(let k=0;k<n;k++){const m=E.create({pos:'GOL',attrs:{rit:46,fin:25,pas:50,dri:34,def:63,fis:60},lvl:[60,60],dur:180,skill:.93});let i=0,t=0;while(!m.over&&i++<40000){const u=m.u,b=m.ball,I={x:0,y:0};if(b.owner===u){I.pass=(i%90)<10}else if(at&&b.shot&&b.shot.p.team===1&&b.vx<-4){t+=1/60;const q=(u.x-b.x)/b.vx,y=b.y+b.vy*q;if(t>at){I.y=Math.sign(y-u.y);I.shoot=Math.abs(y-u.y)>1.2&&q<.45}}else t=0;E.update(m,1/60,I);if(!isFinite(b.x))throw 'NaN';m.ev.length=0}
+s.gs+=m.score[1];s.sv+=m.st.saves;s.r+=m.rating+E.fecho(m);s.p+=m.st.passes;s.ok+=m.st.passOk}console.log(nome,Object.entries(s).map(([k,v])=>k+' '+(v/n).toFixed(2)).join(' '))}
