@@ -39,9 +39,18 @@
   /* exportar e importar: o pacote leva a carreira e os finais descobertos; também abre os códigos antigos, que só tinham a carreira */
   const resumo = s => `${esc(s.apelido)}, ${C.POS[s.pos].nome.toLowerCase()} · ${esc(C.club(s).nome)} · ${+s.year}, temporada ${+s.season}`;
   const pacote = s => ({ jogo: 'a-promessa', versao: Engine.versao, em: new Date().toISOString(), save: s, finais: finais() });
-  const emCod = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))), limpa = v => typeof v === 'string' ? v.replace(/[<>]/g, '') : Array.isArray(v) ? v.map(limpa) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [limpa(k), limpa(x)])) : v;
-  function lePacote(txt) {
-    txt = txt.trim(); const o = limpa(JSON.parse(txt[0] === '{' ? txt : decodeURIComponent(escape(atob(txt.replace(/\s+/g, '')))))), s = o.jogo === 'a-promessa' ? o.save : o;
+  /* código curto: dos clubes vai só o que mudou em relação ao data.js; o resto é comprimido (AP1.) */
+  const enxuga = l => { const base = new Map(DATA.CLUBS.map((c, i) => [c.id, { ...c, i }])), d = {}, x = [], tem = new Set(); let u = -1; l.forEach((c, i) => { const b = base.get(c.id); if (!b || b.i < u) return x.push([i, c]); u = b.i; delete b.i; tem.add(c.id); const m = {}; for (const k in c) if (JSON.stringify(c[k]) !== JSON.stringify(b[k])) m[k] = c[k]; if (Object.keys(m).length) d[c.id] = m; }); return { d, x, f: DATA.CLUBS.filter(c => !tem.has(c.id)).map(c => c.id) }; };
+  const engorda = e => { if (Array.isArray(e)) return e; const f = new Set(e.f), l = DATA.CLUBS.filter(c => !f.has(c.id)).map(c => ({ ...c, ...e.d[c.id] })); for (const [i, c] of e.x) l.splice(i, 0, c); return l; };
+  const passa = (b, T) => new Response(new Blob([b]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer().then(a => new Uint8Array(a));
+  async function emCod(o) {
+    const cru = () => btoa(unescape(encodeURIComponent(JSON.stringify(o)))); if (typeof CompressionStream === 'undefined') return cru();
+    try { const cl = JSON.parse(JSON.stringify(enxuga(o.save.clubs))), certo = JSON.stringify(engorda(cl)) === JSON.stringify(o.save.clubs); /* só encurta a lista se ela volta idêntica */ const b = await passa(new TextEncoder().encode(JSON.stringify({ ...o, save: { ...o.save, clubs: certo ? cl : o.save.clubs } })), CompressionStream); let s = ''; b.forEach(v => s += String.fromCharCode(v)); return 'AP1.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch { return cru(); }
+  }
+  async function deCod(t) { const b = Uint8Array.from(atob(t.slice(4).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), o = JSON.parse(new TextDecoder().decode(await passa(b, DecompressionStream))); o.save.clubs = engorda(o.save.clubs); return o; }
+  const limpa = v => typeof v === 'string' ? v.replace(/[<>]/g, '') : Array.isArray(v) ? v.map(limpa) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [limpa(k), limpa(x)])) : v;
+  async function lePacote(txt) {
+    txt = txt.trim(); const cod = txt.replace(/\s+/g, ''), o = limpa(cod.startsWith('AP1.') ? await deCod(cod) : JSON.parse(txt[0] === '{' ? txt : decodeURIComponent(escape(atob(cod))))), s = o.jogo === 'a-promessa' ? o.save : o;
     if (!s || s.v !== 1 || !s.cups || !Array.isArray(s.clubs) || !T.OBJ[s.obj || 'idolo']) throw 0; C.migrate(s); if (!C.POS[s.pos] || !C.club(s)) throw 0; resumo(s);
     return { s, f: Array.isArray(o.finais) ? o.finais.filter(k => T.ENDS[k]) : [] };
   }
@@ -52,11 +61,11 @@
 <div class="bl"><h2>Importar</h2><p>Escolha o arquivo baixado ou cole o código copiado.</p><div class="row"><button id="esc">Escolher arquivo</button><input type="file" id="arq" accept=".json,application/json,text/plain" hidden></div><label class="f" for="col">Código da carreira<textarea id="col" rows="3" spellcheck="false" autocomplete="off"></textarea></label><div class="row"><button id="abr">Importar código</button></div><p class="erro" role="alert"></p><div class="conf" hidden></div></div>
 <div><button id="v">Voltar</button></div></section>`);
     const erro = t => { $('.erro').textContent = t; }, cf = $('.conf');
-    const confere = txt => { erro(''); cf.hidden = true; if (!txt.trim()) return erro('Cole o código da carreira antes de importar.'); try { novo = lePacote(txt); } catch { novo = null; return erro('Não deu para abrir essa carreira. Confira se o arquivo é do jogo ou se o código foi copiado inteiro.'); }
+    const confere = async txt => { erro(''); cf.hidden = true; if (!txt.trim()) return erro('Cole o código da carreira antes de importar.'); try { novo = await lePacote(txt); } catch { novo = null; return erro('Não deu para abrir essa carreira. Confira se o arquivo é do jogo ou se o código foi copiado inteiro.'); }
       if (!sv) return entra(); cf.innerHTML = `<p><b>Vai entrar:</b> ${resumo(novo.s)}</p><p><b>Vai ser apagada:</b> ${resumo(sv)}</p><div class="row"><button class="pri" id="sim">Trocar carreira</button><button id="nao">Manter a atual</button></div>`; cf.hidden = false; on('#sim', entra); on('#nao', () => { cf.hidden = true; novo = null; $('#col').focus(); }); $('#nao').focus(); cf.scrollIntoView({ block: 'nearest' }); };
     const entra = () => { const antes = S; S = novo.s; save(); const g = store.get('promessa.save', null); if (!g || JSON.stringify(g) !== JSON.stringify(S)) { S = antes; return erro('O navegador não deixou salvar a carreira. Libere espaço ou saia da janela anônima e tente de novo.'); } store.set('promessa.finais', [...new Set([...finais(), ...novo.f])]); aba = 'semana'; toast('Carreira importada.'); flow(); scrollTo(0, 0); };
     on('#bai', () => { const u = URL.createObjectURL(new Blob([JSON.stringify(pacote(sv))], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = `a-promessa-${(sv.apelido || 'carreira').normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '').toLowerCase() || 'carreira'}-${sv.year}.json`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Arquivo da carreira baixado.'); });
-    on('#ger', async () => { const c = $('#cod'); c.value = emCod(pacote(sv)); c.parentNode.hidden = false; c.select(); let ok = false; try { await navigator.clipboard.writeText(c.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { } } toast(ok ? 'Código copiado.' : 'Código pronto na caixa. Copie com Ctrl+C.'); });
+    on('#ger', async () => { const c = $('#cod'); c.value = await emCod(pacote(sv)); c.parentNode.hidden = false; c.select(); let ok = false; try { await navigator.clipboard.writeText(c.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { } } toast(ok ? 'Código copiado.' : 'Código pronto na caixa. Copie com Ctrl+C.'); });
     on('#esc', () => $('#arq').click()); on('#arq', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) confere(f.size > 5e6 ? 'x' : await f.text()); }, 'change'); on('#abr', () => confere($('#col').value)); on('#v', () => back()); top();
   }
 
