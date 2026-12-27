@@ -17,11 +17,12 @@ const Trofeus = (() => {
   };
   const memo = new Map(), hash = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const modelo = n => D[n] || { f: Object.keys(F)[hash(n) % 6], m: [OURO, PRATA][hash(n) % 2], b: [PRETO, MAD][hash(n) % 3 % 2], alca: hash(n) % 3 };
-  function pinta(n) {
-    const d = modelo(n), g = Array.from({ length: H }, () => Array(W).fill(null)), C = 21.5, put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
+  /* os pontos da taça e a largura do corpo em cada linha, que dá o volume quando ela vira 3D */
+  function grade(n) {
+    const corpo = Array(H).fill(0), d = modelo(n), g = Array.from({ length: H }, () => Array(W).fill(null)), C = 21.5, put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c; };
     /* luz vem da esquerda: claro perto de um terço, escuro na borda direita */
-    const tom = u => u < -.82 ? 1 : u < -.62 ? 2 : u < -.42 ? 4 : u < -.12 ? 3 : u < .38 ? 2 : u < .74 ? 1 : 0, linha = (y, r, m) => { const a = Math.ceil(C - r), b = Math.floor(C + r); for (let x = a; x <= b; x++) put(x, y, m[tom((x - C) / (r + .3))]); }, raio = (p, y) => { for (let i = 0; i < p.length - 1; i++) if (y <= p[i + 1][0]) { const [a, r] = p[i], [b, s] = p[i + 1]; return r + (s - r) * (y - a) / (b - a); } return p.at(-1)[1]; };
-    const disco = (cx, cy, r, m) => { for (let y = Math.ceil(cy - r); y <= cy + r; y++) for (let x = Math.ceil(cx - r); x <= cx + r; x++) { const a = (x - cx) / r, b = (y - cy) / r, q = a * a + b * b; if (q > 1.02) continue; const l = -a * .6 - b * .7; put(x, y, m[l > .62 ? 4 : l > .25 ? 3 : l > -.2 ? 2 : l > -.6 ? 1 : 0]); } };
+    const tom = u => u < -.82 ? 1 : u < -.62 ? 2 : u < -.42 ? 4 : u < -.12 ? 3 : u < .38 ? 2 : u < .74 ? 1 : 0, linha = (y, r, m) => { corpo[Math.round(y)] = Math.max(corpo[Math.round(y)] || 0, r); const a = Math.ceil(C - r), b = Math.floor(C + r); for (let x = a; x <= b; x++) put(x, y, m[tom((x - C) / (r + .3))]); }, raio = (p, y) => { for (let i = 0; i < p.length - 1; i++) if (y <= p[i + 1][0]) { const [a, r] = p[i], [b, s] = p[i + 1]; return r + (s - r) * (y - a) / (b - a); } return p.at(-1)[1]; };
+    const disco = (cx, cy, r, m) => { if (cx === C && !d.prato) for (let y = Math.ceil(cy - r); y <= cy + r; y++) if (y >= 0) corpo[y] = Math.max(corpo[y] || 0, Math.sqrt(Math.max(0, r * r - (y - cy) * (y - cy)))); for (let y = Math.ceil(cy - r); y <= cy + r; y++) for (let x = Math.ceil(cx - r); x <= cx + r; x++) { const a = (x - cx) / r, b = (y - cy) / r, q = a * a + b * b; if (q > 1.02) continue; const l = -a * .6 - b * .7; put(x, y, m[l > .62 ? 4 : l > .25 ? 3 : l > -.2 ? 2 : l > -.6 ? 1 : 0]); } };
     const base = (m, y0 = 42, r = 8) => { for (let y = y0; y < 52; y++) linha(y, y < y0 + 2 ? r - 1 : y > 49 ? r + 2 : r, m); if (d.placas) for (let i = -1; i < 2; i++) for (let y = 45; y < 48; y++) for (let x = 0; x < 3; x++) put(C - .5 + i * 5 + x - 1, y, PRATA[y === 45 ? 4 : 2]); else if (m === PRETO || m === MAD) for (let x = -4; x < 5; x++) for (let y = 45; y < 48; y++) put(C + x, y, d.m[y === 45 ? 4 : 2]); };
     const estrela = (cx, cy, r, m) => { const p = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .46 : r; return [cx + Math.cos(a) * k, cy + Math.sin(a) * k]; }); for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { let c = false; for (let i = 0, j = 9; i < 10; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; if (c) { const l = -(x - cx) * .7 - (y - cy); put(x, y, m[l > r * .5 ? 4 : l > 0 ? 3 : l > -r * .45 ? 2 : 1]); } } };
     if (d.astro) { base(d.b, 43, 8); for (let y = 31; y < 43; y++) linha(y, 2 + (y - 31) * .3, d.m); for (let t = 0; t < 200; t++) { const a = t / 200 * 6.283; if (Math.sin(a) < 0) put(C + Math.cos(a) * 17, 19 + Math.sin(a) * 5 + Math.cos(a) * 3, d.m[1]); } estrela(C, 19, 16, d.m); for (let t = 0; t < 200; t++) { const a = t / 200 * 6.283; if (Math.sin(a) >= 0) { put(C + Math.cos(a) * 17, 19 + Math.sin(a) * 5 + Math.cos(a) * 3, d.m[3]); put(C + Math.cos(a) * 17, 20 + Math.sin(a) * 5 + Math.cos(a) * 3, d.m[0]); } } }
@@ -32,7 +33,10 @@ const Trofeus = (() => {
       for (let y = y0; y < 42; y++) linha(y, raio(p, y), d.m); linha(y0, p[0][1] + .8, [d.m[2], d.m[3], d.m[3], d.m[4], d.m[4]]); linha(y0 + 1, p[0][1] - 1, [d.m[0], d.m[0], d.m[0], d.m[1], d.m[1]]); if (d.t) { const y = d.f === 'coluna' ? 28 : 19; for (let i = 0; i < 3; i++) linha(y + i, raio(p, y + i), d.t); } base(d.b);
       if (d.topo === 'bola') { disco(C, y0 - 1, 4.6, d.m); for (const [x, y] of [[0, 0], [-3, 1], [2, -3], [3, 2]]) put(C + x, y0 - 1 + y, d.m[0]); } if (d.topo === 'tampa') { for (let i = 0; i < 4; i++) linha(y0 - 1 - i, p[0][1] - i * 2, d.m); disco(C, y0 - 6, 2, d.m); } if (d.topo === 'coroa') { for (let i = 0; i < 3; i++) linha(y0 - 1 - i, 6.5, OURO); for (const x of [-6, 0, 6]) for (let i = 0; i < 4; i++) put(C + x, y0 - 4 - i + (x ? 1 : 0), OURO[3 - (i > 2 ? 0 : 1)]); }
     }
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { if (g[j][i]) x.fillStyle = g[j][i]; else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[j + b] && g[j + b][i + a])) x.fillStyle = '#07090c'; else continue; x.fillRect(i, j, 1, 1); } return c.toDataURL();
+    return { g, corpo, C };
+  }
+  function pinta(n) {
+    const { g } = grade(n), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { if (g[j][i]) x.fillStyle = g[j][i]; else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[j + b] && g[j + b][i + a])) x.fillStyle = '#07090c'; else continue; x.fillRect(i, j, 1, 1); } return c.toDataURL();
   }
   const url = n => { if (!memo.has(n)) memo.set(n, pinta(n)); return memo.get(n); }, img = n => `<img class="trofeu" src="${url(n)}" width="44" height="56" alt="">`;
   /* estante da carreira: um lugar por troféu, com quantas vezes e em que anos */
@@ -40,6 +44,6 @@ const Trofeus = (() => {
     const m = new Map(); for (const t of l) (m.get(t.nome) || m.set(t.nome, []).get(t.nome)).push(t); const esc = Art.esc, peso = n => n === 'Troféu Astro' ? 0 : n === 'Copa do Mundo' ? 1 : /^Champions League|^Libertadores/.test(n) ? 2 : 3;
     return `<ul class="estante">${[...m].sort((a, b) => peso(a[0]) - peso(b[0])).map(([n, t]) => { const cl = [...new Set(t.map(x => x.club === 'BRA' ? 'Brasil' : (Career.club(S, x.club) || {}).nome).filter(Boolean))]; return `<li>${img(n)}<b>${esc(n)}</b>${t.length > 1 ? `<i class="nums" aria-label="${t.length} vezes">${t.length}x</i>` : ''}<span class="nums">${t.map(x => x.year).join(', ')}</span><span>${esc(cl.join(', '))}</span></li>`; }).join('')}</ul>`;
   }
-  return { img, url, estante, D };
+  return { grade, img, url, estante, D };
 })();
 if (typeof module !== 'undefined') module.exports = Trofeus;

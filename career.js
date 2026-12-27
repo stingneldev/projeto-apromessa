@@ -101,6 +101,24 @@ const Career = (() => {
     if (k === 'L') { const r = round(S), g = S.fix[r].find(x => x.includes(me)), home = g[0] === me; return { k, comp: league(S).nome, fase: `${r + 1}ª rodada de ${rounds(S)}`, home, opp: club(S, home ? g[1] : g[0]), my: club(S), big: r === rounds(S) - 1 }; }
     const c = S.cups[k], st = stage(S, k), l = c.left[st], i = l.indexOf(me); return { k, comp: c.nome, fase: faseCup(S, k, st), home: i % 2 === 0, opp: club(S, l[i ^ 1]), my: club(S), big: l.length <= 4 };
   }
+  /* o que está em jogo: 3 vale taça, 2 decide muita coisa, 1 merece destaque; nulo é jogo comum */
+  function peso(S, m) {
+    if (!m) return null; const d = (n, t, s, taca = null) => ({ n, t, s, taca });
+    if (m.fase === 'Final') return d(3, 'Grande final', 'Quem vencer levanta a taça', m.comp);
+    if (m.fase === 'Semifinal') return d(2, 'Semifinal', 'Só um dos dois chega à final');
+    if (m.k === 'W') return m.grupo ? S.wc.i === 0 ? d(1, 'A estreia', `O Brasil começa a ${m.comp}`) : S.wc.i === 2 && S.wc.pts < 4 ? d(2, 'Última rodada do grupo', 'Hoje se decide quem segue') : null : d(2, m.fase, 'Quem perder volta para casa');
+    if (m.k === 'L') {
+      const tb = standings(S), i = tb.findIndex(t => t.id === S.clubId), rest = rounds(S) - round(S), max = rest * 3, L = LEAGUES[club(S).lg], cima = Object.values(LEAGUES).find(x => x.sub === club(S).lg), eu = tb[i], falta = rest === 1 ? 'Última rodada' : `Faltam ${rest} rodadas`;
+      if (eu && rest <= 3) {
+        const lead = i ? eu.p - tb[0].p : eu.p - tb[1].p;
+        if (i ? -lead <= max - (rest > 1 ? 2 : 0) : lead <= max) { if (!i && lead > (rest - 1) * 3) return d(3, 'Jogo do título', 'Uma vitória hoje vale a taça', m.comp); return rest === 1 ? d(3, 'Jogo do título', 'Vencer e torcer: a taça ainda é possível', m.comp) : d(2, 'Reta final pelo título', `${falta}, ${i ? `${-lead} ${lead === -1 ? 'ponto' : 'pontos'} atrás do líder` : `${lead} ${lead === 1 ? 'ponto' : 'pontos'} de vantagem`}`); }
+        if (rest <= 2) { const perto = rest === 1 ? 3 : 4; // perto da linha: quem está de um lado olha para o primeiro do outro
+          if (cima) { const o = i < cima.n ? tb[cima.n] : tb[cima.n - 1]; if (Math.abs(eu.p - o.p) <= perto) return d(2, 'Jogo do acesso', `${falta} e uma vaga na divisão de cima`); }
+          if (L.sub) { const c = tb.length - L.n, o = i < c ? tb[c] : tb[c - 1]; if (Math.abs(eu.p - o.p) <= perto) return d(2, 'Luta contra a queda', `${falta} para escapar do rebaixamento`); } }
+      }
+    }
+    return m.duelo ? d(2, 'Duelo com Nando', 'Os dois em campo, em lados opostos') : null;
+  }
   function role(S, m) { // titular, reserva ou fora
     if (S.out > 0) return 'fora'; if (m.k === 'W') return ovr(S) >= 80 || S.r.fama > 70 ? 'titular' : 'reserva';
     const s = S.r.tecnico + (ovr(S) - m.my.lvl) * 2.4 + (S.r.energia - 60) * .1 + ((S.mem.treino ?? 50) - 50) * .16; return s >= 42 ? 'titular' : s >= 20 || S.r.tecnico > 45 ? 'reserva' : 'reserva-fim';
@@ -261,6 +279,6 @@ const Career = (() => {
     if (S.season === 1 && !S.flags.rafaSaiu) return; const c = inLg(S, lg).filter(x => x.id !== S.clubId).sort((a, b) => Math.abs(a.lvl - S.rafa.ovr) - Math.abs(b.lvl - S.rafa.ovr)); S.rafa.club = c[ri(0, 2)].id;
   }
   const fmt = k => k >= 1000 ? `R$ ${(k / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : `R$ ${Math.round(k)} mil`;
-  return { criaRival, rival, forcaRival, clima, migrate, LEAGUES, NAC, torneio, faseCup, POS, ATTR, ACT, SEQ, FASE, create, newSeason, rounds, ovr, club, league, match, role, startMin, facesRafa, effAttrs, partial, quick, finish, standings, artilheiros, activity, treina, DESAFIO, metaPos, desafia, cobra, fx, over, called, startWC, endSeason, offers, exige, aceita, sign, placeRafa, fmt, round, clamp, ri, pick, kind };
+  return { criaRival, rival, forcaRival, clima, peso, migrate, LEAGUES, NAC, torneio, faseCup, POS, ATTR, ACT, SEQ, FASE, create, newSeason, rounds, ovr, club, league, match, role, startMin, facesRafa, effAttrs, partial, quick, finish, standings, artilheiros, activity, treina, DESAFIO, metaPos, desafia, cobra, fx, over, called, startWC, endSeason, offers, exige, aceita, sign, placeRafa, fmt, round, clamp, ri, pick, kind };
 })();
 if (typeof module !== 'undefined') module.exports = Career;
