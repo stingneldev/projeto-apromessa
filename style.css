@@ -32,7 +32,7 @@ button.pri{background:var(--ink);color:#11161a;font-weight:700}button.pri:hover{
 .quadro{position:absolute;inset:0;overflow:hidden}.tela3d{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
 .capa::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080b0de8 0,#080b0d99 34%,#080b0d00 62%);pointer-events:none}
 .capa .cx{position:relative;z-index:1;padding:clamp(24px,5vw,72px);width:min(560px,100%);display:grid;gap:clamp(20px,4vh,40px)}
-.capa h1{font-size:clamp(64px,9.4vw,124px);line-height:.84;text-transform:uppercase}
+.capa h1{font-size:clamp(56px,7.4vw,112px);white-space:nowrap;line-height:.84;text-transform:uppercase}
 .capa p{font-size:18px;margin-top:16px;max-width:36ch}
 .menu{display:grid;justify-items:start;gap:2px}
 .menu button{width:min(380px,100%);text-align:left;font:600 25px/1.1 var(--disp);min-height:54px;padding:0 16px;background:#0c1013b8;display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -176,7 +176,7 @@ kbd{flex:none;font:700 17px/26px var(--disp);width:26px;text-align:center;box-sh
 
 @media (max-width:820px){
 .sem,.cria{grid-template-columns:minmax(0,1fr)}.cria .foto{height:46vh;position:relative}.cria .foto h2{left:18px;bottom:14px}
-.capa::after{background:linear-gradient(0deg,#080b0df5 0,#080b0dc4 44%,#080b0d00 74%)}.capa h1{font-size:clamp(56px,17vw,96px)}.capa .cx{gap:16px;padding-bottom:28px}.capa p{font-size:16px;margin-top:8px}.menu,.menu button{width:100%}.menu button{min-height:50px}
+.capa::after{background:linear-gradient(0deg,#080b0df5 0,#080b0dc4 44%,#080b0d00 64%,#080b0d00 78%,#080b0dd9 94%)}.capa h1{font-size:clamp(40px,14.6vw,96px)}.capa .cx{gap:16px;padding-bottom:28px;min-height:100vh;min-height:100dvh;grid-template-rows:1fr auto auto}.capa p{font-size:16px;margin-top:8px}.menu,.menu button{width:100%}.menu button{min-height:50px}
 .tarja{height:5vh}.topc{top:calc(5vh + 8px);right:10px}.lembra{top:calc(5vh + 60px)}.legenda,.caixa,.decide{bottom:calc(5vh + 8px)}.legenda{font-size:18px}.txt p{font-size:18px}.txt{padding:10px 34px 12px 15px}.fecho{margin-bottom:calc(5vh + 8px)}
 .ops,.ops.n3{grid-template-columns:1fr}.ops button{min-height:52px;font-size:16px;padding:8px 12px}.perg{font-size:21px}.lousa .ops.n3{grid-template-columns:repeat(3,1fr)}.lousa kbd{display:none}
 .posi{grid-template-columns:1fr}.campinho{max-width:300px}.hud{top:10px;left:10px;font-size:19px;line-height:38px}.hud span{padding:0 8px}.hud .c{padding:0}.pau{top:10px;right:10px;padding:0 12px;min-height:44px}.tec{display:none}.radar{width:128px;height:81px}
@@ -368,7 +368,7 @@ button:active:not(:disabled){box-shadow:inset 0 3px #0000004d}
 .pq{color:var(--ink);font-size:15px}
 @media(max-width:520px) and (orientation:portrait){.abert .ab-v,.epica .ab-v{left:auto;right:14px;top:auto;bottom:calc(5vh + 72px)}.epica .ab-v{bottom:calc(9vh + 72px)}.epica .ab-n{bottom:calc(9vh + 134px)}.epica .ab-l{top:calc(9vh + 8px)}}
 .baixar{display:grid;gap:18px}.baixar ol{display:grid;gap:10px;padding-left:1.3em;margin:0}.baixar li::marker{font-weight:700}.baixar h3{margin-top:6px}
-@media(min-width:761px) and (max-height:800px){.capa .cx{gap:18px;padding-block:28px}.capa h1{font-size:clamp(56px,8vw,104px)}.menu button{min-height:46px;font-size:23px}}
+@media(min-width:761px) and (max-height:800px){.capa .cx{gap:18px;padding-block:28px}.capa h1{font-size:clamp(48px,6.6vw,96px)}.menu button{min-height:46px;font-size:23px}}
 /* prêmios da temporada */
 .premi{padding-inline:0;padding-bottom:0}.premi h2+p{margin:4px 0 14px}.jg>b.esc{width:24px;left:14px}.jg>b.esc svg{display:block;width:100%;height:auto}.jg.gol>b.esc{left:42px}.preml li.eu b{color:var(--am)}.premi aside .sec:first-child{margin-top:0}
 @media(max-width:620px){.jg>b.esc{width:19px;left:4px}.jg.gol>b.esc{left:38px}}
