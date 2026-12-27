@@ -8,6 +8,7 @@ const Career = (() => {
   const MC = () => typeof Marcas !== 'undefined' ? Marcas : require('./marcas.js'), D = typeof DATA !== 'undefined' ? DATA : require('./data.js'), LEAGUES = D.LEAGUES, NAC = D.NAC;
   // L = rodada da liga, N = copa nacional, I = copa internacional; semanas sem jogo são puladas
   const EL = () => typeof Elenco !== 'undefined' ? Elenco : require('./elenco.js'), EG = () => typeof Engine !== 'undefined' ? Engine : require('./engine.js');
+  const PR = () => typeof Premios !== 'undefined' ? Premios : require('./premios.js');
   const TL = () => typeof Talentos !== 'undefined' ? Talentos : require('./talentos.js');
   const SEQ = 'LLLNLLLILLNLLILLLNLLILLLNLI'.split('');
   const FASE = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
@@ -228,8 +229,9 @@ const Career = (() => {
     S.mem.rafaAbaixo = pos < tb.findIndex(t => t.id === S.rafa.club) + 1 && S.rafa.club !== S.clubId;
     const tit = S.titles.filter(t => t.year === S.year).length, t = LEAGUES[lg].tier;
     const mine = clamp((avg - 6) * 26 + (S.stats.g + S.stats.a) * 1.1 + tit * 7 + (LEAGUES[lg].eu ? 24 : t * 5) + (ovr(S) - 80) * 1.2, 0, 130);
-    const rank = [{ n: S.nome, v: n >= 8 ? mine * (LEAGUES[lg].eu ? 1 : .8) : 0, me: 1 }, { n: S.amigo, v: (S.rafa.ovr - 80) * 1.6 + S.rafa.gols * 1.3 + rnd(28, 48) + (LEAGUES[club(S, S.rafa.club).lg].eu ? 12 : 0) }, ...RIVAIS(S.year).map(x => ({ n: x, v: rnd(70, 98) }))].sort((a, b) => b.v - a.v);
-    const astro = rank[0].me === 1; if (astro) { S.titles.push({ nome: 'Troféu Astro', k: 'astro', year: S.year, club: S.clubId, solo: true }); fx(S, { fama: 20, moral: 15 }); }
+    const naEuropa = id => LEAGUES[id] && LEAGUES[id].cont === 'EU', joga = naEuropa(lg); // o prêmio mundial só olha para quem joga na Europa
+    const rank = [{ n: S.nome, v: n >= 8 ? mine * (LEAGUES[lg].eu ? 1 : .8) : 0, me: 1 }, { n: S.amigo, v: (S.rafa.ovr - 80) * 1.6 + S.rafa.gols * 1.3 + rnd(28, 48) + (LEAGUES[club(S, S.rafa.club).lg].eu ? 12 : 0) }, ...RIVAIS(S.year).map(x => ({ n: x, v: rnd(70, 98) }))].filter(r => r.me ? joga : r.n !== S.amigo || naEuropa(club(S, S.rafa.club).lg)).sort((a, b) => b.v - a.v);
+    const astro = rank[0].me === 1; if (astro) { S.titles.push({ nome: 'Troféu Astro', k: 'astro', year: S.year, club: S.clubId, solo: true }); fx(S, { fama: 20, moral: 15 }); } PR().fecha(S);
     const sobe = Object.values(LEAGUES).find(L => L.sub === lg), up = !!sobe && pos <= sobe.n, down = !!LEAGUES[lg].sub && pos > tb.length - LEAGUES[lg].n;
     const Q = LEAGUES[lg].intl, vaga = up || down || !Q ? null : lg === 'SAU' ? (pos <= 4 ? Q[0] : null) : pos <= Q[1] || (S.cups.N && S.cups.N.won) || (S.cups.I && S.cups.I.won) ? Q[0] : pos <= Q[3] ? Q[2] : null;
     S.intl = {}; for (const c of S.clubs) { const X = LEAGUES[c.lg]; if (!X || !X.intl || c.lg === lg) continue; const p = inLg(S, c.lg).sort((a, b) => b.lvl - a.lvl).indexOf(c) + 1; if (p <= (X.intl[1] || 3)) S.intl[c.id] = X.intl[0]; else if (p <= X.intl[3]) S.intl[c.id] = X.intl[2]; }
@@ -243,7 +245,7 @@ const Career = (() => {
     for (const c of S.clubs) { if (!LEAGUES[c.lg]) continue; const [a, b] = LEAGUES[c.lg].r; c.lvl = clamp(c.lvl + rnd(-1.6, 1.6) + (c.id === S.clubId ? 1 + (pos <= 3 ? 1 : 0) + (ovr(S) - c.lvl) * .06 : 0), a, b); c.lvl = Math.round(c.lvl * 10) / 10; }
     S.rafa.ovr = clamp(S.rafa.ovr + rnd(3, 6) * (S.season < 5 ? 1.15 : S.season < 9 ? .45 : -.1), 50, 93);
     if (S.age >= 31) for (const k in S.attrs) S.attrs[k] -= (k === 'rit' || k === 'fis' ? 1.7 : .7) * (S.age - 29) / 3;
-    S.review = { ...rec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
+    S.review = { ...rec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, joga, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
   }
   /* o que cada clube exige para contratar: um geral mínimo ligado ao nível do elenco dele, que sobe ou desce conforme notas, idade, vitrine, ambiente e carência na posição. Nada disso passa por cima do limite duro */
   const carente = (S, c) => { let h = 7; for (const k of c.id + S.year + (POS[S.pos].gk ? 'G' : S.pos)) h = (h * 31 + k.charCodeAt(0)) >>> 0; return (h >>> 5) % 100 < 45; };

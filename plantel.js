@@ -31,5 +31,5 @@ const Plantel = (() => {
 <div class="sem"><section><h2>Titulares <span class="mut">${q.forma}</span></h2><ol class="gramado">${q.xi.map((p, i) => `<li class="jg${marca(p)}${p.pos === 'GOL' ? ' gol' : ''}" style="${onde[i]}">${Art.retrato(p.o)}<b>${p.num}</b><span>${esc(p.nome)}</span><small>${FUN[p.pos].split(' ')[0]}</small></li>`).join('')}</ol></section>
 <aside><section class="sec"><h3>Banco</h3>${q.banco.length ? `<ul class="banco">${q.banco.map(p => `<li class="${marca(p)}">${Art.retrato(p.o)}<b class="nums">${p.num || ''}</b><span>${esc(p.nome)}<small>${p.eu ? p.fora ? 'Você, fora deste jogo' : 'Você, no banco' : [FUN[p.pos] || '', p.saiu ? 'perdeu a vaga' : ''].filter(Boolean).join(', ')}</small></span></li>`).join('')}</ul>` : '<p class="mut">Este clube é novo no jogo e ainda não tem elenco publicado.</p>'}</section>${tem ? '<p class="mut nota">Elencos de dezembro de 2026. Eles não mudam com o passar das temporadas.</p>' : ''}</aside></div></div>`;
   }
-  return { times, mini, tela, FUN };
+  return { times, mini, tela, arruma, FUN };
 })();
