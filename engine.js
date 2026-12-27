@@ -409,7 +409,7 @@ const Engine = (() => {
     const b = m.ball, v = Math.hypot(p.vx, p.vy), dx = v > 1 ? p.vx / v : p.fx, dy = v > 1 ? p.vy / v : p.fy, n = Math.hypot(rx, ry) || 1, fr = (rx * dx + ry * dy) / n, lt = Math.sign(-rx * dy + ry * dx) || 1;
     if (fr > .5 && inp.sprint && !(m.m1 > 0)) { p.gin = .5; kick(m, p, dx * (v + 5.5), dy * (v + 5.5), 0, 'toque'); b.target = p; p.wait = 1.5; p.cd = .32; return; }
     const quer = m.m1 > 0 ? (fr > .5 ? 'chapeu' : fr < -.5 ? 'lambreta' : 'elastico') : fr > .5 ? (m.o.fav || 'pedalada') : fr < -.5 ? 'roleta' : 'rolinho', nome = m.o.fech && m.o.fech.includes(quer) ? (fr > .5 ? 'pedalada' : fr < -.5 ? 'roleta' : 'rolinho') : quer, dri = p.a.dri, ok = Math.random() < clamp(.3 + dri / 112 - DIF[nome] + (tl(m, p, 'ginga') ? .1 : 0), .1, .97);
-    p.gin = .7; m.stamina = Math.max(0, m.stamina - .025); emit(m, 'ginga', { nome, ok, user: p === m.u });
+    p.gin = .7; m.stamina = Math.max(0, m.stamina - .025); emit(m, 'ginga', { nome, ok, user: p === m.u, lado: lt });
     if (!ok) { kick(m, p, dx * 6 + rnd(-3, 3), dy * 6 + rnd(-3, 3), .8, 'escapa'); p.cd = .5; rate(m, -.03); return; }
     p.finta = .6; if (nome === 'rolinho' || nome === 'elastico') { p.vx += -dy * lt * 7; p.vy += dx * lt * 7; }
     let passou = 0; for (const q of m.ps) if (q.team !== p.team && !q.off && q.r !== 'GOL' && dist(p, q) < 2.9 && Math.random() < clamp(.42 + (dri - q.a.def) / 100 + DIF[nome] * .6, .08, .92)) { q.stun = Math.max(q.stun, .5 + DIF[nome]); passou = 1; if (q.rv && p === m.u) ponto(m, true, 'drible'); }
@@ -529,6 +529,6 @@ const Engine = (() => {
   function lostPass(m) { const b = m.ball; if (b.target && b.last === m.u && m.u) { m.st.lost++; rate(m, -.06); } }
   /* em casa sem sofrer gol, o goleiro e a defesa ganham nota no fim */
   const fecho = m => m.u && m.score[1] === 0 && (DEF.includes(m.u.r) || m.u.r === 'VOL') ? (m.u.r === 'GOL' ? .8 : .5) : 0;
-  return { versao: 'Beta · versão 0.9.4', FORMAS, BATE, JFALTA, JPEN, trocaJeito, zona, arco, vagaDe, fecho, mira, caminho, G, W, H, CY, GOAL, BAR, BOXX, BOXY, create, update, offside, near };
+  return { versao: 'Beta · versão 0.9.5', FORMAS, BATE, JFALTA, JPEN, trocaJeito, zona, arco, vagaDe, fecho, mira, caminho, G, W, H, CY, GOAL, BAR, BOXX, BOXY, create, update, offside, near };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
