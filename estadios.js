@@ -354,7 +354,7 @@ const Estadios = (() => {
   function abre(t, c) {
     const [nome, cap, traco = ''] = t.split('|'), p = traco.split(' '), n = +cap, sul = c && ['A', 'B', 'ARG', 'SUL', 'SAU'].includes(c.lg), e = { nome, cap: n, aneis: n > 52000 ? 3 : n > 24000 ? 2 : 1, teto: n < 9000 ? 'o' : sul ? (n > 44000 ? 'p' : 'o') : n > 19000 ? 'c' : 'p', pista: 0, marca: {}, cad: c ? [c.c1, c.c2] : ['#8d9298', '#59606b'] };
     if (traco) { e.aneis = +p[0][0]; e.teto = p[0][1]; for (const q of p.slice(1)) { if (q === 'x') e.pista = 1; else if (/^[0-9a-f]{6}/.test(q)) e.cad = q.split(',').map(h => '#' + h); else if (q !== '-') { const [k, v] = q.split('='); e.marca[k] = v ? '#' + v : 1; } } }
-    e.id = [...nome].reduce((a, l) => (a * 31 + l.charCodeAt(0)) >>> 0, 7); return e;
+    if (c) e.pais = c.lg; e.id = [...nome].reduce((a, l) => (a * 31 + l.charCodeAt(0)) >>> 0, 7); return e;
   }
   const feito = new Map();
   /* onde este jogo acontece */
@@ -364,6 +364,6 @@ const Estadios = (() => {
     const k = (t || dono.nome) + '|' + (neutro ? '' : dono.id || ''); let e = feito.get(k); if (!e) feito.set(k, e = abre(t || `Estádio do ${dono.nome}|12000`, neutro ? null : dono)); return { ...e, neutro };
   }
   const doClube = c => { const t = linha(c.nome, c.lg); return abre(t || `Estádio do ${c.nome}|12000`, c); };
-  return { de, doClube, T };
+  return { de, doClube, abre, T };
 })();
 if (typeof module !== 'undefined') module.exports = Estadios;

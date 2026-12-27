@@ -290,7 +290,7 @@ const Engine = (() => {
     const s = m.serie, b = m.ball, kb = m.ps[(1 - s.vez) * 11]; s.t += dt; if (kb.cd > 0) kb.cd -= dt; if (kb === m.u && !m.auto) control(m, kb, inp, dt); else keeper(m, kb, dt); kb.x = clamp(kb.x + kb.vx * dt, .3, W - .3); kb.y = clamp(kb.y + kb.vy * dt, .3, H - .3); s.k.vx *= .92; s.k.vy *= .92; s.k.cd = 1;
     ballStep(m, dt); lembra(m, inp); if (m.mode !== 'play') return; if (!b.shot) s.solta += dt; if (b.owner || s.solta > .45 || s.t > 2.8) fimCob(m, false);
   }
-  function restart(m, type, team, x, y) { if (m.serie && type !== 'pen') return fimCob(m, false); if (m.o.aula) { m.mode = 'wait'; m.next = null; m.timer = 99; return; } m.lat = null; m.pedeLat = 0; const b = m.ball; if (type === 'pen' || type === 'free') { Object.assign(b, { vx: 0, vy: 0, vz: 0, z: 0, cv: 0, qd: 0, sol: 0 }); b.x = clamp(x, 0, W); b.y = clamp(y, 0, H); } else { if (b.owner) { b.vx = (b.rx || 0) * .7; b.vy = (b.ry || 0) * .7; } b.sol = type === 'kick' ? 2 : 1; b.pega = 0; } Object.assign(b, { owner: null, target: null, shot: null, barr: null }); m.mode = 'wait'; m.timer = type === 'pen' ? 1.4 : .75; if (type === 'throw' && team === 0 && podeLat(m) && Math.hypot(m.u.x - x, m.u.y - y) >= 34) { m.timer = 1.3; emit(m, 'lateral', { longe: 1 }); } m.next = { type, team, x, y }; m.assist = null; }
+  function restart(m, type, team, x, y) { if (m.serie && type !== 'pen') return fimCob(m, false); if (m.o.aula) { if (m.o.aula === 2) { const b = m.ball; if (b.owner) { b.vx = (b.rx || 0) * .7; b.vy = (b.ry || 0) * .7; } b.sol = type === 'kick' ? 2 : 1; b.pega = 0; Object.assign(b, { owner: null, target: null, shot: null, barr: null }); emit(m, 'fora2', {}); } m.mode = 'wait'; m.next = null; m.timer = 99; return; } m.lat = null; m.pedeLat = 0; const b = m.ball; if (type === 'pen' || type === 'free') { Object.assign(b, { vx: 0, vy: 0, vz: 0, z: 0, cv: 0, qd: 0, sol: 0 }); b.x = clamp(x, 0, W); b.y = clamp(y, 0, H); } else { if (b.owner) { b.vx = (b.rx || 0) * .7; b.vy = (b.ry || 0) * .7; } b.sol = type === 'kick' ? 2 : 1; b.pega = 0; } Object.assign(b, { owner: null, target: null, shot: null, barr: null }); m.mode = 'wait'; m.timer = type === 'pen' ? 1.4 : .75; if (type === 'throw' && team === 0 && podeLat(m) && Math.hypot(m.u.x - x, m.u.y - y) >= 34) { m.timer = 1.3; emit(m, 'lateral', { longe: 1 }); } m.next = { type, team, x, y }; m.assist = null; }
   function doRestart(m) {
     const n = m.next; m.mode = 'play'; m.next = null;
     if (n.type === 'kick') return kickoff(m, n.team);
@@ -303,7 +303,7 @@ const Engine = (() => {
     if (n.type === 'throw') { const u = m.u, meu = n.team === 0 && podeLat(m) && (m.pedeLat || Math.hypot(u.x - n.x, u.y - n.y) < 34); m.pedeLat = 0; return lateral(m, n, meu ? u : null); }
     let k, x = n.x, y = n.y; { const u = m.u, gd = Math.hypot(px(n.team, 1) - x, CY - y), meu = n.team === 0 && u && !u.off && u.r !== 'GOL' && !m.auto && m.o.cobra !== false;
       if (meu && (n.type === 'corner' && u.r !== 'ZAG' || (n.type === 'free' && gd < 34))) return arma(m, n, u);
-      if (n.type === 'free' && gd < 26 && gd > 9 && Math.abs(y - CY) < 13 && Math.random() < .6) { const l = m.ps.filter(q => q.team === n.team && q.i > 4 && !q.off && (!q.user || m.auto)).sort((a, c) => c.a.fin - a.a.fin); if (l[0]) return arma(m, n, l[0]); } }
+      if (n.type === 'free' && gd < 26 && gd > 9 && Math.abs(y - CY) < 13 && (m.o.aula || Math.random() < .6)) { const l = m.ps.filter(q => q.team === n.team && q.i > 4 && !q.off && (!q.user || m.auto)).sort((a, c) => c.a.fin - a.a.fin); if (l[0]) return arma(m, n, l[0]); } }
     if (n.type === 'gk') { k = m.ps[n.team * 11]; x = px(n.team, .05); y = CY; k.dive = 0; }
     else { let bd = 1e9; for (const q of m.ps) if (q.team === n.team && q.r !== 'GOL' && !q.off && (!q.user || m.auto)) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; k = q; } } }
     k.x = clamp(x, .6, W - .6); k.y = clamp(y, .6, H - .6); k.vx = k.vy = 0; m.ball.x = k.x + k.d * .6; m.ball.y = k.y;
@@ -408,14 +408,14 @@ const Engine = (() => {
     const f = k.a[B.gol ? 'fin' : 'pas'] / 100, amp = (.14 + m.nervo * .85) * (1.15 - f) * (1 + m.charge * .8) * (tl(m, k, 'parada') ? .55 : 1); B.wy = (Math.sin(B.t * 2.9) + Math.sin(B.t * 4.7 + 1)) * .62 * amp * (B.gol ? .3 : 1); B.wz = (Math.sin(B.t * 3.7 + 2) + Math.sin(B.t * 5.9)) * .34 * amp * (B.gol ? .3 : 1);
     if (B.gol) { B.ay = clamp(B.ay + ix * dt * 5, -GOAL - .3, GOAL + .3); B.az = clamp(B.az - iy * dt * 2.4, .15, BAR + .2); } else { B.tx = clamp(B.tx + ix * dt * 13, B.gx - 22, B.gx - 1.2); B.ty = clamp(B.ty + iy * dt * 13, CY - 16, CY + 16); }
     const novo = a => inp[a] && !m.prev[a], pen = B.tipo === 'penalti';
-    if (B.gol) { const n = (novo('mod2') ? 1 : 0) - (novo('mod1') ? 1 : 0) + (!m.prev.rs && Math.abs(inp.rx || 0) > .6 ? Math.sign(inp.rx) : 0); if (n && !m.charge) trocaJeito(m, n); } else B.ef = clamp(B.ef + ((inp.mod2 ? 1 : 0) - (inp.mod1 ? 1 : 0) + (Math.abs(inp.rx || 0) > .25 ? inp.rx : 0)) * dt * 1.7, -1, 1); if (B.podeGol && novo('through')) { B.gol = !B.gol; m.charge = 0; }
-    if (inp.skill && !B.sk && !pen) { lembra(m, inp); return deixa(m); } B.sk = inp.skill;
+    if (B.gol) { const n = (novo('mod2') ? 1 : 0) - (novo('mod1') ? 1 : 0) + (!m.prev.rs && Math.abs(inp.rx || 0) > .6 ? Math.sign(inp.rx) : 0); if (n && !m.charge) trocaJeito(m, n); } else B.ef = clamp(B.ef + ((inp.mod2 ? 1 : 0) - (inp.mod1 ? 1 : 0) + (Math.abs(inp.rx || 0) > .25 ? inp.rx : 0)) * dt * 1.7, -1, 1); if (B.podeGol && !m.o.aula && novo('through')) { B.gol = !B.gol; m.charge = 0; }
+    if (inp.skill && !B.sk && !pen && !m.o.aula) { lembra(m, inp); return deixa(m); } B.sk = inp.skill;
     if (at) m.charge = Math.min(1, m.charge + dt * (B.gol ? .82 : .95)); else if (m.charge > 0) { const c = m.charge; lembra(m, inp); return bate(m, c); }
     if (novo('pass') && !m.charge && !pen) { const q = mira(m, k, B.gol ? k.fx : B.tx - k.x, B.gol ? k.fy : B.ty - k.y, 10) || near(m, k, 0).p; if (q) { m.mode = 'play'; m.bp = null; m.presoP = true; lembra(m, inp); return pass(m, k, q); } }
-    lembra(m, inp); if (B.t > (pen ? 12 : 16)) { if (pen) return bate(m, m.charge || .3); m.charge = 0; deixa(m); }
+    lembra(m, inp); if (B.t > (pen ? 12 : 16) && !m.o.aula) { if (pen) return bate(m, m.charge || .3); m.charge = 0; deixa(m); }
   }
   function goal(m, team) {
-    if (m.o.aula) return restart(m, 'kick', 0, W / 2, CY); if (m.serie) return fimCob(m, team === m.serie.vez);
+    if (m.o.aula) { if (m.o.aula === 2) emit(m, 'gol2', { team }); return restart(m, 'kick', 0, W / 2, CY); } if (m.serie) return fimCob(m, team === m.serie.vez);
     const b = m.ball, sc = b.shot ? b.shot.p : b.last, own = sc && sc.team !== team, R = m.o.var !== false && !own && b.recv && b.recv.team === team && Math.abs(b.recv.g) < BAND ? b.recv : null, antes = R && { r: m.rating, g: m.st.goals, a: m.st.assists, d: m.duelo && [...m.duelo] }; m.score[team]++;
     let who = !own && sc ? (sc.user ? 'user' : sc.rafa ? 'rafa' : 'other') : 'own';
     if (who === 'user') { m.st.goals++; rate(m, 1); ponto(m, true, 'gol', 2); } if (!own && sc && sc.rv) ponto(m, false, 'gol', 2); const as = who !== 'user' && m.assist && m.assist === m.u && team === 0; if (as) { m.st.assists++; rate(m, .75); }
@@ -665,6 +665,6 @@ const Engine = (() => {
   function lostPass(m) { const b = m.ball; if (b.target && b.last === m.u && m.u) { m.st.lost++; rate(m, -.06); } }
   /* em casa sem sofrer gol, o goleiro e a defesa ganham nota no fim */
   const fecho = m => m.u && m.score[1] === 0 && (DEF.includes(m.u.r) || m.u.r === 'VOL') ? (m.u.r === 'GOL' ? .8 : .5) : 0;
-  return { versao: 'Beta · versão 0.9.16', FORMAS, BATE, JFALTA, JPEN, trocaJeito, nomeJeito, zona, arco, em, vagaDe, fecho, mira, caminho, G, W, H, CY, GOAL, BAR, malha, BOXX, BOXY, create, update, offside, offLine, px, near, abreSerie, saldo, give };
+  return { versao: 'Beta · versão 0.9.17', FORMAS, BATE, JFALTA, JPEN, trocaJeito, nomeJeito, zona, arco, em, vagaDe, fecho, mira, caminho, G, W, H, CY, GOAL, BAR, malha, BOXX, BOXY, create, update, offside, offLine, px, near, abreSerie, saldo, give };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
