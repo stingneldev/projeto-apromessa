@@ -10,12 +10,13 @@ const Placar = (() => {
     FRA: { a: 'diagonal', g: 'BUT', f: 'corte', c: ['#0a1a3f', '#ffffff', '#d7ff1e', '#0a1a3f', '#2d6bff'] }, FRA2: { a: 'diagonal', g: 'BUT', f: 'corte', c: ['#1f1147', '#ffffff', '#ff8a5c', '#1f1147', '#7a4dff'] },
     POR: { a: 'cortina', g: 'GOLO', f: 'linha', c: ['#07301f', '#ffffff', '#e4262f', '#ffffff', '#0f8a4c'] }, ARG: { a: 'letras', g: 'GOOOL', f: 'bloco', c: ['#ffffff', '#12233f', '#63b8ee', '#12233f', '#f2c230'] }, SAU: { a: 'losangos', g: 'GOAL', f: 'pilula', c: ['#0a3b2c', '#ffffff', '#d9b45a', '#0a3b2c', '#13795b'] },
     CH: { a: 'estrelas', g: 'GOAL', f: 'nobre', c: ['#081042', '#ffffff', '#c9d6ff', '#081042', '#3d5bff'] }, LE: { a: 'diagonal', g: 'GOAL', f: 'nobre', c: ['#17120f', '#ffffff', '#ff6a13', '#17120f', '#ffffff'] }, LI: { a: 'cortina', g: 'GOOOL', f: 'nobre', c: ['#15120a', '#ffffff', '#e2b84b', '#15120a', '#8c1626'] }, SU: { a: 'rolo', g: 'GOOOL', f: 'nobre', c: ['#0b1f3d', '#ffffff', '#4db6ff', '#0b1f3d', '#e4e9f2'] }, AS: { a: 'losangos', g: 'GOAL', f: 'nobre', c: ['#2a0f3d', '#ffffff', '#ffcf4a', '#2a0f3d', '#a63ce0'] },
+    MU: { a: 'losangos', g: 'GOL', f: 'nobre', c: ['#0d0d12', '#ffffff', '#f3d27a', '#14110a', '#1f8fd6'] }, ES: { a: 'rolo', g: 'GOOOL', f: 'faixa', c: ['#3a1f0c', '#ffffff', '#ffb02e', '#2a1505', '#d9481c'] },
     W: { a: 'estrelas', g: 'GOOOL', f: 'bloco', c: ['#5c0a24', '#ffffff', '#f0c452', '#5c0a24', '#0a7d45'] }
   };
   /* copa nacional: a cara do país, com a taça no lugar do destaque da liga */
   const COPA = { a: 'cortina', f: 'linha' };
-  const id = (S, m) => m.k === 'W' ? 'W' : m.k === 'I' ? (/Champions League/.test(m.comp) ? 'CH' : /Europa/.test(m.comp) ? 'LE' : /Libert/.test(m.comp) ? 'LI' : /Sul/.test(m.comp) ? 'SU' : 'AS') : L[Career.club(S).lg] ? Career.club(S).lg : 'A';
-  const de = (S, m) => { const i = id(S, m), q = L[i]; return m.k === 'N' ? { ...q, ...COPA, id: i, c: [q.c[0], q.c[1], '#e8c46a', '#1a1408', q.c[2]] } : { ...q, id: i }; };
+  const id = (S, m) => m.k === 'W' ? 'W' : m.k === 'I' ? (/Champions League/.test(m.comp) ? 'CH' : /Europa/.test(m.comp) ? 'LE' : /Libert/.test(m.comp) ? 'LI' : /Sul/.test(m.comp) ? 'SU' : 'AS') : m.tipo === 'mun' ? 'MU' : m.tipo === 'est' ? 'ES' : m.inter ? (/Europa/.test(m.comp) ? 'CH' : 'LI') : L[Career.club(S).lg] ? Career.club(S).lg : 'A';
+  const de = (S, m) => { const i = id(S, m), q = L[i]; return m.k === 'N' || m.tipo === 'sup' && !m.inter ? { ...q, ...COPA, id: i, c: [q.c[0], q.c[1], '#e8c46a', '#1a1408', q.c[2]] } : { ...q, id: i }; };
   const vars = q => ['f', 't', 'd', 'e', 's'].map((k, i) => `--p${k}:${q.c[i]}`).join(';') + `;--tv:${q.c[2]};--tvx:${q.c[3]};--tvf:${q.c[0]};--tvt:${q.c[1]}`;
   const N = { pixels: 28, persiana: 7, losangos: 9, estrelas: 9, letras: 0, rolo: 3, circulo: 3, carimbo: 1, diagonal: 4, cortina: 2 };
   /* toca a animação sobre o placar: cobre, grita, troca o número por baixo e abre a gaveta com o autor */

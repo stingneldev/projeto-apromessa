@@ -3,16 +3,20 @@ const Elenco = (() => {
   const T = typeof TIMES !== 'undefined' ? TIMES : require('./times.js'), D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
   const PELE = ['#f3c6a0', '#e0ac7e', '#c68650', '#8f5632', '#5f3823'], COR = ['#1d1412', '#3f2417', '#7a4322', '#b9772f', '#e3b544', '#e9e4d8', '#e5281c', '#8d898c'];
   const CAB = { a: 'curto', b: 'degrade', c: 'raspado', d: 'careca', e: 'social', f: 'topete', g: 'franja', h: 'moicano', i: 'cacheado', j: 'black', k: 'nago', l: 'trancas', m: 'dreads', n: 'coque', o: 'ondulado', p: 'longo', q: 'rabo', r: 'cacheadao' }, BAR = ['nada', 'rala', 'cavanhaque', 'bigode', 'cheia'];
+  /* altura em cm: a registrada; sem registro, a média da posição com uma variação fixa por nome */
+  const AL = typeof ALTURAS !== 'undefined' ? ALTURAS : typeof require !== 'undefined' ? require('./alturas.js') : {}, MED = { GOL: 189, ZAG: 187, LAT: 177, LD: 177, LE: 177, VOL: 182, MC: 179, MEI: 178, ME: 176, MD: 176, PON: 176, PE: 176, PD: 176, SA: 179, ATA: 184 };
+  const altura = (c, k, i, nome, pos) => { const v = (AL[k] || '').charCodeAt(i); if (v > 47) return v + 102; let h = 7; for (const q of nome) h = (h * 31 + q.charCodeAt(0)) % 9973; const F = (typeof Engine !== 'undefined' ? Engine : require('./engine.js')).FORMAS[D.forma(c)]; return (MED[pos || F && F[i] && F[i].r] || 180) + h % 9 - 4; };
+  const metros = v => (v / 100).toFixed(2).replace('.', ',') + ' m';
   const chave = c => !c ? '' : (c.conf || (c.id === 'N' && !c.lg) ? '#' : '') + c.nome, feito = new Map(), panos = new Map();
   /* onze titulares, na ordem das vagas da formação, e depois o banco */
   function de(c) {
     const k = chave(c); if (!T.E[k]) return []; let l = feito.get(k);
-    if (!l) feito.set(k, l = T.E[k].split(';').map((x, i) => { const [num, nome, v, pos] = x.split(','); return { i, num: +num, nome, pos, look: v ? { skin: PELE[+v[0]], hair: CAB[v[1]], hc: COR[+v[2]], barba: BAR[+v[3]] } : null }; })); return l;
+    if (!l) feito.set(k, l = T.E[k].split(';').map((x, i) => { const [num, nome, v, pos] = x.split(','); return { i, num: +num, nome, pos, alt: altura(c, k, i, nome, pos), look: v ? { skin: PELE[+v[0]], hair: CAB[v[1]], hc: COR[+v[2]], barba: BAR[+v[3]] } : null }; })); return l;
   }
   /* veste os 22 com nome, número e rosto; quem entra no lugar do titular é você */
   function escala(ps, my, opp, u) {
     [my, opp].forEach((c, t) => { const l = de(c); if (l.length < 11) return; const usado = new Set(u && t === 0 ? [u.num] : []), nove = ps.find(p => p.team === t && p.rafa), rv = ps.find(p => p.team === t && p.rv); for (const p of [nove, rv]) if (p) usado.add(p.num);
-      for (const p of ps) { if (p.team !== t || p === u || p.rafa || p.rv) continue; const j = l[p.i]; p.nome = j.nome; p.look = j.look; let n = j.num; if (!n || usado.has(n)) { n = 0; for (const q of [p.num, 13, 14, 16, 17, 18, 20, 21, 23, 25, 27, 28]) if (!usado.has(q) && !l.slice(0, 11).some(o => o.num === q)) { n = q; break; } } p.num = n || 30 + p.i; usado.add(p.num); } });
+      for (const p of ps) { if (p.team !== t || p === u || p.rafa || p.rv) continue; const j = l[p.i]; p.nome = j.nome; p.look = j.look; p.alt = j.alt; let n = j.num; if (!n || usado.has(n)) { n = 0; for (const q of [p.num, 13, 14, 16, 17, 18, 20, 21, 23, 25, 27, 28]) if (!usado.has(q) && !l.slice(0, 11).some(o => o.num === q)) { n = q; break; } } p.num = n || 30 + p.i; usado.add(p.num); } });
   }
   /* quem faz os gols: peso pela função na formação */
   const PESO = { GOL: 0, LAT: .5, ZAG: .7, VOL: .6, MEI: 2, PON: 3.4, ATA: 6 };
@@ -22,7 +26,7 @@ const Elenco = (() => {
   function uni(ref) { // "Clube/0" titular, "Clube/1" reserva, "Clube/2" terceiro
     let u = panos.get(ref); if (u !== undefined) return u; const i = ref.lastIndexOf('/'), t = T.U[ref.slice(0, i)], p = t && t.split(';')[+ref.slice(i + 1)]; if (!p) { panos.set(ref, null); return null; }
     const [cs, m, pu, s, k, n, f, b] = p.split(','), g = new Uint8Array(210); for (let j = 0; j < b.length; j++) { const v = AB.indexOf(b[j]); g[j * 3] = v >> 4; g[j * 3 + 1] = v >> 2 & 3; g[j * 3 + 2] = v & 3; }
-    u = { ref, c: cs.match(/.{6}/g).map(hx), m: hx(m), p: hx(pu), s: hx(s), k: hx(k), n: hx(n), f: +f[0], l: +f[1], g }; const q = [0, 0, 0, 0]; for (let j = 0; j < 208; j++) q[g[j]]++; u.media = [1, 3, 5].map(j => Math.round(u.c.reduce((a, c, e) => a + parseInt(c.slice(j, j + 2), 16) * q[e], 0) / 208)); panos.set(ref, u); return u;
+    u = { ref, c: cs.match(/.{6}/g).map(hx), m: hx(m), p: hx(pu), s: hx(s), k: hx(k), n: hx(n), f: +f[0], l: +f[1], g }; u = (typeof Uniforme !== 'undefined' ? Uniforme : require('./uniforme.js')).limpa(u); if (u.pad.base != null) u.f = u.pad.base; else if (u.pad.a != null) u.f = u.pad.a; const q = [0, 0, 0, 0]; for (let j = 0; j < 208; j++) q[g[j]]++; u.media = [1, 3, 5].map(j => Math.round(u.c.reduce((a, c, e) => a + parseInt(c.slice(j, j + 2), 16) * q[e], 0) / 208)); panos.set(ref, u); return u;
   }
   const dif = (a, b) => Math.abs(a.media[0] - b.media[0]) + Math.abs(a.media[1] - b.media[1]) + Math.abs(a.media[2] - b.media[2]);
   const ref = (c, i = 0) => { const r = chave(c) + '/' + i; return uni(r) ? r : null; };
@@ -34,6 +38,6 @@ const Elenco = (() => {
   function escolhe(S, m, a, b, mudou) { const c = chave(m.my), u = S.unis && S.unis.c === c ? S.unis : { c }; Object.assign(u, { k: jogo(S, m), a, b }); if (mudou) u[m.home !== false ? 'casa' : 'fora'] = a; S.unis = u; }
   /* figurantes das cenas: o companheiro de verdade, com a camisa de verdade (nunca falam) */
   const colega = (S, n) => { const c = S.wc ? { nome: 'Brasil', conf: 'S' } : S.clubs && Career.club(S); if (!c) return {}; const l = de(c), r = ref(c), q = l.length > 10 && l[1 + n % 10]; return { ...(q && q.look ? q.look : {}), ...(q && q.num && q.num !== S.num ? { num: q.num } : {}), ...(r ? { uni: r } : {}) }; };
-  return { dif, kits, escolhe, colega, de, escala, goleador, uni, ref, par, PELE, COR, tem: c => !!T.E[chave(c)] };
+  return { MED, metros, dif, kits, escolhe, colega, de, escala, goleador, uni, ref, par, PELE, COR, tem: c => !!T.E[chave(c)] };
 })();
 if (typeof module !== 'undefined') module.exports = Elenco;

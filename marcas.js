@@ -2,29 +2,39 @@
 const Marcas = (() => {
   /* símbolo = um desenho só, em 24x24, com furos (evenodd). Serve para o HTML e para o canvas */
   const M = {
-    zarpa: { nome: 'PLUMA', c: '#ff5a1f', c2: '#14171f', lema: 'Leve de verdade.', s: 'M21 2C12 2 6 7 6 14l-4 7 2.200 1L7.500 17C15 17 20 12 21 2zM9 14.500L16 7l-5 8z', t: 'chuteira', b: { rit: 3 }, d: 'Leve e baixa. Ritmo +3.', bg: { rit: 2, def: 1 }, dg: 'Corte fino, saída rápida. Ritmo +2, Defesa +1.' },
-    oriz: { nome: 'NAIQUE', c: '#2f7fd6', c2: '#f2f4f6', lema: 'Domine o jogo.', s: 'M3 4h5l8 9.500V4h5v16h-5L8 10.500V20H3z', t: 'chuteira', b: { pas: 2, dri: 1 }, d: 'Couro macio, bola colada. Passe +2, Drible +1.', bg: { pas: 3 }, dg: 'Palma com aderência. Passe +3.' },
-    brumo: { nome: 'OMBRO', c: '#3f8a5a', c2: '#f0ede2', lema: 'Chega junto.', s: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z', t: 'chuteira', b: { fis: 2, def: 1 }, d: 'Trava firme para a dividida. Físico +2, Defesa +1.', bg: { def: 2, fis: 1 }, dg: 'Punho reforçado. Defesa +2, Físico +1.' },
+    umbrao: { nome: 'UMBRÃO', peq: 1, sk: 0, tr: .06, c: '#e9ecef', c2: '#14213f', lema: 'Futebol de bairro, desde sempre.', s: 'M12 2.500C6 2.500 2 7 1.500 13h9.300v5.700a1.600 1.600 0 0 1-3.200 0H5.200a4 4 0 0 0 8 0V13h9.300C22 7 18 2.500 12 2.500z', t: 'chuteira', b: { fis: 1, def: 1 }, d: 'Couro grosso, dura a temporada. Físico +1, Defesa +1.', bg: { def: 1, fis: 1 }, dg: 'Palma grossa, dura a temporada. Defesa +1, Físico +1.' },
+    mizunho: { nome: 'MIZUNHO', peq: 1, sk: -9, tr: 0, c: '#1c3f94', c2: '#ffffff', lema: 'Feita à mão, sente no pé.', s: 'M1 18L6 5l6 6.500L20 3l3 4-8.500 14-3.200-5.500L7 20l-1-4z', t: 'chuteira', b: { pas: 1, dri: 1 }, d: 'Macia, dobra com o pé. Passe +1, Drible +1.', bg: { pas: 1, rit: 1 }, dg: 'Fina, dá para sentir a bola. Passe +1, Ritmo +1.' },
+    jomba: { nome: 'JOMBA', peq: 1, sk: 0, tr: 0, c: '#159a5b', c2: '#fff4c9', lema: 'Barata, valente e sua.', s: 'M9 2h12l-3 5h-2v8.500a6.500 6.500 0 0 1-13 0V14h5v1.500a1.500 1.500 0 0 0 3 0V7H6z', t: 'chuteira', b: { rit: 1, fin: 1 }, d: 'Simples e leve. Ritmo +1, Finalização +1.', bg: { rit: 1, def: 1 }, dg: 'Simples e leve. Ritmo +1, Defesa +1.' },
+    zarpa: { nome: 'PLUMA', sk: -10, tr: .03, c: '#ff5a1f', c2: '#14171f', lema: 'Leve de verdade.', s: 'M21 2C12 2 6 7 6 14l-4 7 2.200 1L7.500 17C15 17 20 12 21 2zM9 14.500L16 7l-5 8z', t: 'chuteira', b: { rit: 3 }, d: 'Leve e baixa. Ritmo +3.', bg: { rit: 2, def: 1 }, dg: 'Corte fino, saída rápida. Ritmo +2, Defesa +1.' },
+    oriz: { nome: 'NAIQUE', sk: -14, tr: 0, c: '#2f7fd6', c2: '#f2f4f6', lema: 'Domine o jogo.', s: 'M3 4h5l8 9.500V4h5v16h-5L8 10.500V20H3z', t: 'chuteira', b: { pas: 2, dri: 1 }, d: 'Couro macio, bola colada. Passe +2, Drible +1.', bg: { pas: 3 }, dg: 'Palma com aderência. Passe +3.' },
+    brumo: { nome: 'ADIDOS', sk: 0, tr: .02, c: '#2451d6', c2: '#ffffff', lema: 'Nada é tão possível.', s: 'M10 3h4l8 18h-5.200L12 9.500 9.800 15H13l1.800 4H2.800z', t: 'chuteira', b: { fis: 2, def: 1 }, d: 'Trava firme para a dividida. Físico +2, Defesa +1.', bg: { def: 2, fis: 1 }, dg: 'Punho reforçado. Defesa +2, Físico +1.' },
     voltaco: { nome: 'RED BULE', c: '#d3222a', c2: '#ffffff', lema: 'Acorda, segundo tempo.', s: 'M10 3h4v2h-4zM6 6h12l1.500 3H22v2l-3.500 4L18 20H6l-1-6-3-1V8h3zM4 10v1.500l.8.3L4.700 10z', t: 'energético' },
     surdina: { nome: 'BEATOS', c: '#8d6be0', c2: '#f2f0fa', lema: 'O estádio lá fora.', s: 'M12 3a9 9 0 0 1 9 9v7a2 2 0 0 1-2 2h-3v-8h2.6v-1a6.6 6.6 0 0 0-13.2 0v1H8v8H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 9-9z', t: 'fones de ouvido' },
     mandacar: { nome: 'CHEVROLÊ', c: '#1f6f78', c2: '#f2f5f4', lema: 'Vai mais longe.', s: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 4.6a7.4 7.4 0 0 1 7.2 5.6H4.8A7.4 7.4 0 0 1 12 4.6zM4.6 12.8c3 .2 5.400 2.600 5.800 6.400a7.400 7.400 0 0 1-5.800-6.400zM19.4 12.8a7.400 7.400 0 0 1-5.800 6.400c.4-3.800 2.800-6.200 5.800-6.400z', t: 'carros' }
   };
   const simb = (s, cor, n = 22) => `<svg class="simb" viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path fill="${cor}" fill-rule="evenodd" d="${s}"/></svg>`;
-  const logo = (id, n = 22) => { const m = M[id]; return `<span class="marca" style="--mc:${m.c};--mt:${m.c2}">${simb(m.s, 'currentColor', n)}<b>${m.nome}</b></span>`; };
+  const logo = (id, n = 22) => { const m = M[id]; return `<span class="marca" style="--mc:${m.c};--mt:${m.c2};--sk:${m.sk || 0}deg;--tr:${m.tr || 0}em">${simb(m.s, 'currentColor', n)}<b>${m.nome}</b></span>`; };
   const pinta = (x, id, a, b, n, cor) => { const m = M[id]; x.save(); x.translate(a, b); x.scale(n / 24, n / 24); x.fillStyle = cor || m.c; x.fill(new Path2D(m.s), 'evenodd'); x.restore(); };
+
+  /* símbolo e nome lado a lado, centrados em (cx, cy); h = altura do símbolo, max = largura disponível */
+  function letreiro(x, id, cx, cy, h, cor, max = 1e9) {
+    const m = M[id]; x.save(); x.font = `700 ${h * .92}px "Jersey 10","Barlow Condensed",sans-serif`; x.textAlign = 'left'; x.textBaseline = 'middle'; const w = x.measureText(m.nome).width, tot = h * 1.15 + w, k = Math.min(1, max / tot);
+    x.translate(cx, cy); x.scale(k, k); pinta(x, id, -tot / 2, -h / 2, h, cor || m.c2); x.translate(-tot / 2 + h * 1.15, 0); x.transform(1, 0, Math.tan((m.sk || 0) * Math.PI / 180), 1, 0, 0); x.fillStyle = cor || m.c2; x.fillText(m.nome, 0, h * .04); x.restore();
+  }
+  const PEQ = ['umbrao', 'mizunho', 'jomba'], GRA = ['zarpa', 'oriz', 'brumo'], ficha = (S, id) => { const n = { rit: 'Ritmo', fin: 'Finalização', pas: 'Passe', dri: 'Drible', def: 'Defesa', fis: 'Físico' }; return Object.entries(M[id][S.pos === 'GOL' ? 'bg' : 'b'] || {}).map(([k, v]) => `${n[k]} +${v}`).join(', '); };
 
   /* emissoras: cada competição tem a sua cara na tela */
   const TV = {
     arq: { nome: 'Arquibancada TV', s: 'M3 20v-5h5v-5h5V5h8v15z', cls: 'tv-arq' }, chave: { nome: 'Canal da Chave', s: 'M3 4h8v7h10v2H11v7H3v-3h5v-3.6H3v-2.8h5V7H3z', cls: 'tv-chave' },
     noite: { nome: 'Noite Grande', s: 'M14 2a10 10 0 1 0 8 15A9 9 0 0 1 14 2zM17 6l1.2 2.6L21 9l-2 2 .5 3-2.5-1.4L14.500 14l.5-3-2-2 2.800-.4z', cls: 'tv-noite' }, linha: { nome: 'Linha de Fundo', s: 'M2 18h20v3H2zM5 4h14v12h-3V7H8v9H5z', cls: 'tv-linha' }, verde: { nome: 'Rede Canarinha', s: 'M12 3l10 9-10 9L2 12zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', cls: 'tv-verde' }
   };
-  const emissora = (S, m) => TV[m.k === 'W' ? 'verde' : m.k === 'I' ? 'noite' : m.k === 'N' ? 'chave' : ['A', 'B'].includes(Career.club(S).lg) ? 'arq' : 'linha'];
+  const emissora = (S, m) => TV[m.k === 'W' ? 'verde' : m.k === 'I' || m.inter ? 'noite' : m.k === 'N' || m.tipo === 'sup' ? 'chave' : ['A', 'B'].includes(Career.club(S).lg) ? 'arq' : 'linha'];
 
   /* ---------- patrocínio ---------- */
   const P = S => S.patro || (S.patro = { l: [], chut: null, sua: 0 });
-  function assina(S, id, sem, luva = 0) { const p = P(S); p.l = p.l.filter(x => x.id !== id && (M[id].t !== 'chuteira' || M[x.id].t !== 'chuteira')); p.l.push({ id, v: sem, y: S.year }); if (M[id].t === 'chuteira') p.chut = id; p.ult = id; S.money += luva; }
+  function assina(S, id, sem, luva = 0) { const p = P(S); p.l = p.l.filter(x => x.id !== id && (M[id].t !== 'chuteira' || M[x.id].t !== 'chuteira')); p.l.push({ id, v: sem, y: S.year }); if (M[id].t === 'chuteira') { if (p.chut !== id) p.sua = p.fiel = 0; p.chut = id; } p.ult = id; S.money += luva; }
   const renda = S => S.patro ? S.patro.l.reduce((a, x) => a + x.v, 0) : 0;
-  const bonus = S => { const p = S.patro; if (!p || !p.chut) return {}; const b = { ...M[p.chut][S.pos === 'GOL' ? 'bg' : 'b'] }; if (p.sua) for (const k in b) b[k] += 1; return b; };
+  const bonus = S => { const p = S.patro; if (!p || !p.chut) return {}; const b = { ...M[p.chut][S.pos === 'GOL' ? 'bg' : 'b'] }; if (p.fiel) for (const k in b) b[k] += 1; if (p.sua) for (const k in b) b[k] += 1; return b; };
   const sapato = S => S.patro && S.patro.chut ? (S.patro.sua ? '#e8c04a' : M[S.patro.chut].c) : null;
 
   /* ---------- desbloqueios: k = lista de movimentos, v = item, r = o que falta, ok = condição ---------- */
@@ -43,6 +53,6 @@ const Marcas = (() => {
   /* o que entrou agora; guarda e devolve */
   function checa(S) { if (S.desb === 1) return []; S.desb = S.desb || []; const n = lista(S).filter(x => !S.desb.includes(id(x)) && x.ok(S)); n.forEach(x => S.desb.push(id(x))); return n.map(id); }
   const pega = s => L.find(x => id(x) === s), fechados = S => S.desb === 1 ? [] : L.filter(x => x.k === 'drible' && !tem(S, x.k, x.v)).map(x => x.v);
-  return { M, TV, simb, logo, pinta, emissora, P, assina, renda, bonus, sapato, L, lista, item, tem, checa, pega, fechados, tot };
+  return { M, PEQ, GRA, ficha, TV, simb, logo, letreiro, pinta, emissora, P, assina, renda, bonus, sapato, L, lista, item, tem, checa, pega, fechados, tot };
 })();
 if (typeof module !== 'undefined') module.exports = Marcas;

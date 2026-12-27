@@ -336,7 +336,21 @@ Clermont|CF|66|a50044|0a4fa3
 Nancy|NAN|66|ffffff|d5121e
 Boulogne|BOU|64|d5121e|111111
 Sochaux|SOC|65|fcd405|14285a
-Dijon|DIJ|65|d5121e|ffffff`)];
+Dijon|DIJ|65|d5121e|ffffff`),
+    /* só aparecem no estadual do seu estado */
+    ...`RJ:Volta Redonda|VRE|57|f7d117|111111;Madureira|MAD|52|7a1f5c|f2c230;Nova Iguaçu|NIG|53|f07a1a|111111;Bangu|BAN|50|ffffff|d5121e
+MG:América-MG|AMG|63|0b7a45|111111;Tombense|TOM|54|d5121e|ffffff;Uberlândia|UBE|51|0b7a45|ffffff;Pouso Alegre|PAL2|52|d5121e|111111
+RS:Caxias|CAX|57|7a1230|1447a8;Ypiranga|YPI|57|f7d117|0b7a45;Brasil de Pelotas|BPE|53|d5121e|111111;São Luiz|SLU|52|d5121e|ffffff
+PR:Londrina|LON|58|1e88d6|ffffff;Cianorte|CIA|52|1a3fa0|ffffff;Azuriz|AZU|51|14285a|2fb7c2
+BA:Jacuipense|JAC|52|7a1230|f7d117;*Juazeirense|JUA|52|d5121e|f7d117;Jequié|JEQ|50|1447a8|f7d117;Atlético de Alagoinhas|ATA|51|d5121e|111111
+CE:Ferroviário|FEC|54|d5121e|111111;Floresta|FLO|54|0b7a45|ffffff;Maracanã|MRC|51|1447a8|f7d117;Iguatu|IGU|49|1447a8|ffffff
+GO:Anápolis|ANA|55|d5121e|1447a8;*Aparecidense|APA|54|1e6ec8|ffffff;Goiatuba|GOB|50|1447a8|f7d117
+SC:Avaí|AVA|62|1e6ec8|ffffff;Figueirense|FIG|57|111111|ffffff;Brusque|BRU|57|f7d117|d5121e;Joinville|JEC|53|d5121e|111111
+PA:Paysandu|PAY|61|5fb8ec|ffffff;*Tuna Luso|TUN|50|0b7a45|ffffff;Águia de Marabá|AGU|52|1e6ec8|d5121e;Cametá|CAM2|49|d5121e|111111;Castanhal|CAS|50|f7d117|d5121e
+MT:Operário-MT|OVG|52|d5121e|0b7a45;Mixto|MIX|52|111111|ffffff;União Rondonópolis|URO|51|d5121e|ffffff;Luverdense|LUV|52|0b7a45|ffffff;Primavera-MT|PRI|51|d5121e|111111
+AL:CSA|CSA|58|1447a8|ffffff;ASA|ASA|55|111111|ffffff;Murici|MUR|50|0b7a45|ffffff;Coruripe|CRP|49|0b7a45|f7d117;Penedense|PEN|49|d5121e|ffffff
+PE:Retrô|RET|57|1e6ec8|f7d117;Central|CEN|52|111111|ffffff;Maguary|MAG|50|1447a8|d5121e`.split('\n').flatMap(l => P('EST', l.slice(3).replace(/;/g, '\n')).map(c => ({ ...c, sig: c.sig.slice(0, 3), uf: l.slice(0, 2) })))
+  ];
   const LEAGUES = {
     A: { sub: 'B', n: 4, nome: 'Brasileirão Série A', art: 'do', copa: 'Copa do Brasil', tier: 2, sal: 45, base: 72, r: [65, 82], intl: ['Libertadores', 6, 'Copa Sul-Americana', 12] }, B: { nome: 'Brasileirão Série B', art: 'do', copa: 'Copa do Brasil', tier: 1, sal: 5, base: 59, r: [54, 66] },
     ENG: { cont: 'EU', sub: 'ENG2', n: 3, nome: 'Premier League', art: 'da', copa: 'Copa da Inglaterra', eu: 1, tier: 3, sal: 260, base: 81, r: [74, 91], intl: ['Champions League', 5, 'Liga Europa', 7] }, ESP: { cont: 'EU', sub: 'ESP2', n: 3, nome: 'La Liga', art: 'da', copa: 'Copa do Rei', eu: 1, tier: 3, sal: 190, base: 80, r: [72, 91], intl: ['Champions League', 4, 'Liga Europa', 6] },
@@ -405,7 +419,7 @@ Arábia Saudita|KSA|73|0b7a43|ffffff|O`);
   }, FN = new Map(); for (const k in FM) FM[k].split('|').forEach(n => FN.set(n, k));
   const PAD = { A: '4-2-3-1', B: '4-3-3', ENG2: '4-2-3-1', ESP2: '4-2-3-1', ITA2: '3-5-2', GER2: '4-2-3-1', FRA2: '4-2-3-1', POR: '4-3-3', ARG: '4-4-2', SAU: '4-2-3-1', SUL: '4-2-3-1', EUR: '4-3-3' }, forma = c => c ? FN.get(c.nome) || PAD[c.lg] || '4-3-3' : '4-3-3';
   /* times e países que pedem "a": da Chapecoense, a Roma, na Argentina */
-  const FEM = 'Chapecoense|Ferroviária|Inter de Limeira|Juventus|Roma|Inter de Milão|Atalanta|Lazio|Fiorentina|Udinese|Real Sociedad B|Real Sociedad|LDU|Universidad de Chile|Sampdoria|Cremonese|Carrarese|Juve Stabia|Virtus Entella|Unión|Argentina|Colômbia|Venezuela|Bolívia|Costa Rica|Jamaica|França|Espanha|Inglaterra|Alemanha|Holanda|Itália|Bélgica|Croácia|Suíça|Dinamarca|Noruega|Áustria|Turquia|Costa do Marfim|Nigéria|Argélia|Coreia do Sul|Austrália|Arábia Saudita', RF = new RegExp('(^|[^\\p{L}])(d|n|pel|a)?([oO]) (?=(' + FEM + ')(?!\\p{L}))', 'gu');
+  const FEM = 'Aparecidense|Juazeirense|Tuna Luso|Chapecoense|Ferroviária|Inter de Limeira|Juventus|Roma|Inter de Milão|Atalanta|Lazio|Fiorentina|Udinese|Real Sociedad B|Real Sociedad|LDU|Universidad de Chile|Sampdoria|Cremonese|Carrarese|Juve Stabia|Virtus Entella|Unión|Argentina|Colômbia|Venezuela|Bolívia|Costa Rica|Jamaica|França|Espanha|Inglaterra|Alemanha|Holanda|Itália|Bélgica|Croácia|Suíça|Dinamarca|Noruega|Áustria|Turquia|Costa do Marfim|Nigéria|Argélia|Coreia do Sul|Austrália|Arábia Saudita', RF = new RegExp('(^|[^\\p{L}])(d|n|pel|a)?([oO]) (?=(' + FEM + ')(?!\\p{L}))', 'gu');
   const concorda = t => String(t).replace(RF, (_, a, p, o) => a + (p === 'a' ? 'à' : (p || '') + (o === 'O' ? 'A' : 'a')) + ' ');
   return { CLUBS, LEAGUES, NAC, forma, concorda };
 })();

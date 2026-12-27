@@ -69,7 +69,7 @@ const Narrador = (() => {
   function gol(e) {
     const { g } = M, [a, b] = g.score, c = M.chute && g.t - M.chute.t < 6 ? M.chute : null, pen = M.pen && M.pen.t0 && M.pen.time === e.team, br = est === 'ver'; M.pen = null; M.chute = null; M.meu = !e.team && e.who === 'user';
     if (e.team) { M.atras = b > a ? 1 : M.atras; return fala(br ? (b > 1 ? 'gs2' : 'gs1') : est === 'cha' && g.o.casa === false ? 'gs2' : ['gs1', 'gs2'], 5); }
-    let l; if (e.who === 'user') { const n = g.st.goals; l = n === 3 ? 'gh1' : pen ? 'pn2' : c && c.parada === 'falta' ? 'gt1' : c && c.tipo === 'cavadinha' ? 'gv1' : c && c.alto ? 'gb1' : n > 1 && sorte(n === 2 ? .75 : .5) ? 'gd1' : c && c.dist > 20 ? 'gf1' : c && c.tipo === 'colocado' && sorte(.7) ? 'gc1' : ['gp1', 'gp2', 'gp3', 'gp4']; }
+    let l; if (e.who === 'user') { const n = g.st.goals; l = n === 3 ? 'gh1' : pen ? 'pn2' : c && c.parada === 'falta' ? 'gt1' : c && c.tipo === 'cavadinha' ? 'gv1' : c && c.alto ? 'gb1' : n > 1 && sorte(n === 2 ? .75 : .5) ? 'gd1' : c && c.dist > 20 ? 'gf1' : c && (c.tipo === 'colocado' || c.tipo === 'fatiado') && sorte(.7) ? 'gc1' : ['gp1', 'gp2', 'gp3', 'gp4']; }
     else l = pen ? 'pn2' : e.who === 'own' ? CONTRA[est] : e.assist ? 'as1' : ['gn1', 'gn2'];
     fala(l, 5); if (M.atras) { if (a === b) fala('pl1', 5, 12); else if (a === b + 1) { fala('pl2', 5, 12); M.atras = 0; } }
   }
@@ -88,7 +88,8 @@ const Narrador = (() => {
     if (T === 'cobra') { if (e.user) M.cobra = e.tipo; if (e.tipo === 'escanteio') return sorte(.6) && fala('es1', 2, 2); return e.tipo === 'falta' && !e.team && fala('fp1', 3, 3); }
     if (T === 'drible' && e.user) return sorte(.55) && fala(['dr1', 'dr2'], 2); if (T === 'fintachute' && e.n) return sorte(.8) && fala('fk1', 2); if (T === 'tackle' && e.user) return sorte(.5) && fala('ro1', 2);
     if (T === 'half') return fala('te1', 4, 5);
-    if (T === 'end') { const [a, c] = g.score, W = Career.peso(M.S, M.m), taca = M.m.fase === 'Final' || (W && W.n > 2 && W.s === 'Uma vitória hoje vale a taça'); return fala(a > c ? taca ? 'ti1' : 'vi1' : a < c ? 'dt1' : 'em1', 5, 9); }
+    if (T === 'cobranca') { M.pen = null; return sorte(.7) && (e.ok ? !e.team && fala('pn2', 4) : fala(e.mine ? 'dg1' : 'pn3', 4)); } if (g.serie && T !== 'end') return;
+    if (T === 'end') { const [a, c] = g.pens || g.score, W = Career.peso(M.S, M.m), taca = M.m.fase === 'Final' || (W && W.n > 2 && W.s === 'Uma vitória hoje vale a taça'); return fala(a > c ? taca ? 'ti1' : 'vi1' : a < c ? 'dt1' : 'em1', 5, 9); }
   }
   /* o que não vem do motor como lance: chance clara, escanteio dos outros, reta final e os comentários de jogo parado */
   function passo(dt) {
