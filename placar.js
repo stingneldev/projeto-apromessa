@@ -20,11 +20,11 @@ const Placar = (() => {
   const vars = q => ['f', 't', 'd', 'e', 's'].map((k, i) => `--p${k}:${q.c[i]}`).join(';') + `;--tv:${q.c[2]};--tvx:${q.c[3]};--tvf:${q.c[0]};--tvt:${q.c[1]}`;
   const N = { pixels: 28, persiana: 7, losangos: 9, estrelas: 9, letras: 0, rolo: 3, circulo: 3, carimbo: 1, diagonal: 4, cortina: 2 };
   /* toca a animação sobre o placar: cobre, grita, troca o número por baixo e abre a gaveta com o autor */
-  function gol(el, q, o) { // o: {time: 0|1, nome, min, escudo, calmo, troca()}
+  function gol(el, q, o) { // o: {time: 0|1, pos: lugar no placar, nome, min, escudo, calmo, troca()}
     const h = el.querySelector('.hud'), au = el.querySelector('.autor'); let g = h.querySelector('.gfx'); if (g) g.remove(); g = document.createElement('div'); const cor = o.time ? 'b' : 'a'; g.className = `gfx g-${q.a}`; g.setAttribute('aria-hidden', 'true'); h.style.setProperty('--g', `var(--t${cor})`); h.style.setProperty('--gx', `var(--x${cor})`);
     au.className = `autor f-${q.f}`; au.style.setProperty('--g', `var(--t${cor})`); au.style.setProperty('--gx', `var(--x${cor})`); au.innerHTML = `<i>${o.escudo}</i><b>${Art.esc(o.nome)}</b><em class="nums">${o.min}'</em>`; clearTimeout(gol.a); clearTimeout(gol.b); clearTimeout(gol.c); h.querySelectorAll('.pl b').forEach(b => b.classList.remove('pula'));
     const n = N[q.a]; g.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--i:${i};--n:${n};--r:${(i * 37 % n / n).toFixed(2)}"></i>`).join('') + `<b>${[...q.g].map((l, i) => `<s style="--i:${i}">${l}</s>`).join('')}</b>`;
-    const abre = () => { const b = h.querySelectorAll('.pl b')[o.time]; if (b) { void b.offsetWidth; b.classList.add('pula'); } au.classList.add('on'); gol.b = setTimeout(() => au.classList.remove('on'), 4200); };
+    const abre = () => { const b = h.querySelectorAll('.pl b')[o.pos ?? o.time]; if (b) { void b.offsetWidth; b.classList.add('pula'); } au.classList.add('on'); gol.b = setTimeout(() => au.classList.remove('on'), 4200); };
     if (o.calmo) { o.troca(); return abre(); } h.append(g); gol.c = setTimeout(o.troca, 700); gol.a = setTimeout(() => { g.remove(); abre(); }, 1900);
   }
   return { L, de, vars, gol };
