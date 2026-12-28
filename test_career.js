@@ -1,6 +1,6 @@
 /* joga carreiras inteiras sem tela: percorre cada roteiro com escolhas aleatórias e procura texto quebrado */
 global.Career=require('./career.js');global.Story=require('./story.js');const C=Career,N=+process.argv[2]||150;
-const ends={},seen={},err=[],msgs={};let linhas=0,maxL=0;const Q='EDFAOVBHMCTYJKIPLRNG',CMD=['camisa','veste','entra','sai','vai','vira','emo','som','mus','pausa','pose','cara','treme','escuro','deita','cam','corta','acao','trofeu'];
+const ends={},seen={},err=[],msgs={};let linhas=0,maxL=0;const Q='EDFAOVBHMCTYJKIPLRNG',CMD=['camisa','veste','da','passa','entra','sai','vai','vira','emo','som','mus','pausa','pose','cara','treme','escuro','deita','cam','corta','acao','trofeu'];
 const ruim=/undefined|NaN|null|\[object|\$\{|function|  /;
 function anda(S,l,id){for(const b of l){if(!b)continue;if(typeof b==='function'){anda(S,[].concat(b(Story.ctx(S))||[]),id);continue}
  if(typeof b==='object'){for(const p of b.op)if(ruim.test(p.t+(p.diz||'')))err.push(id+': '+p.t);if(!b.op.length)err.push(id+' sem opção');const k=C.ri(0,b.op.length-1);if(b.main){R=Story.choose(S,id,b.op[k].i);anda(S,R.linhas,id)}else anda(S,Story.sub(S,b,k).linhas,id);continue}
