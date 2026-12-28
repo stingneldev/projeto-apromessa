@@ -68,12 +68,12 @@ const Jornada = (() => {
     const cl = C().clima(S, m).chuva, onde = m.k === 'W' ? 'med' : cone((m.home || m.neutro ? m.my : m.opp).lg), h = (Math.imul(S.season * 71 + (S.week || 0) * 29 + S.results.length * 13 + m.opp.nome.length, 2654435761) >>> 0) % 97, g = Math.round(TEMP[onde][d.mes] + h % 7 - 3 - (d.claro ? 0 : 3) - cl * 3), nub = h % 3 === 0;
     return { g, k: cl ? 'chuva' : nub ? 'nuvem' : d.claro ? 'sol' : 'lua', n: cl === 1 ? 'Chuva forte' : cl ? 'Chuva fraca' : nub ? 'Nublado' : d.claro ? 'Céu limpo' : 'Noite limpa', d: cl === 1 ? 'A bola desliza no gramado' : cl ? 'A bola corre mais' : g >= 32 ? 'Calor forte' : g <= 5 ? 'Frio intenso' : 'Gramado seco' };
   }
-  function topo(S, m) {
+  function topo(S, m, acao = '') {
     const e = Art.esc, q = Placar.de(S, m), d = data(S, m), t = tempo(S, m, d), es = Estadios.atual, onde = m.k === 'W' || m.neutro ? 'Campo neutro' : m.home ? 'Em casa' : 'Fora de casa';
     const lado = (c, r) => `<div><div class="cr">${Art.crest(c)}</div><b>${e(c.nome)}</b><small>${r}</small></div>`;
     return `<header class="jt f-${q.f} k-${q.id}" style="${Placar.vars(q)}">${Art.cena('estadio')}<div class="jc"><i>${logo(S, m)}</i><div><h2>${e(m.comp)}</h2><p>${e(m.fase)}</p></div></div>
 <div class="vs">${lado(...(m.home === false ? [m.opp, 'Mandante'] : [m.my, m.neutro || m.k === 'W' ? '' : 'Mandante']))}<time datetime="${new Date(d.t).toISOString().slice(0, 10)}"><b class="nums">${d.hora}</b><span>${d.curto}</span></time>${lado(...(m.home === false ? [m.my, 'Visitante'] : [m.opp, m.neutro || m.k === 'W' ? '' : 'Visitante']))}</div>
-<ul class="jd"><li>${ico('cal')}<div><b>${d.curto} de ${d.ano}</b><span>${d.dw}, ${d.hora}</span></div></li><li>${ico(t.k)}<div><b class="nums">${t.g} °C, ${t.n.toLowerCase()}</b><span>${t.d}</span></div></li><li>${ico('est')}<div><b>${e(es.nome)}</b><span class="nums">${onde}, ${es.cap.toLocaleString('pt-BR')} lugares</span></div></li></ul></header>`;
+${acao}<ul class="jd"><li>${ico('cal')}<div><b>${d.curto} de ${d.ano}</b><span>${d.dw}, ${d.hora}</span></div></li><li>${ico(t.k)}<div><b class="nums">${t.g} °C, ${t.n.toLowerCase()}</b><span>${t.d}</span></div></li><li>${ico('est')}<div><b>${e(es.nome)}</b><span class="nums">${onde}, ${es.cap.toLocaleString('pt-BR')} lugares</span></div></li></ul></header>`;
   }
   return { logo, data, tempo, topo };
 })();
