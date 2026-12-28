@@ -69,12 +69,12 @@ const Story = (() => {
       { t: '"Como está o joelho?"', fx: { familia: 2 }, r: c => [`D i: Prevê chuva melhor que a televisão.`] }] },
     `D: Ele me parou na saída. Quer você na segunda, com o time de cima.`, `> pausa 600`, `E s: No profissional? Agora?`,
     `D t: Dezenove anos eu tinha. Quarto jogo. Uma dividida no meio-campo e o joelho ficou para trás.`, `D e: Ninguém do ${c.casa} foi ao hospital.`,
-    `> pose D oferece`, `D: Toma. A minha camisa ${c.S.num}. Usei quatro vezes.`, `E t: Eu não posso levar isso.`, `D: Pode, se me responder uma coisa.`, `D: Lá dentro tem um dono em cada posição. Ninguém vai te dar nada.`, `D e: Então você vai entrar em campo por quê?`, '?'], [
+    `> camisa D`, `D: Toma. A minha camisa ${c.S.num}. Usei quatro vezes.`, `E t: Eu não posso levar isso.`, `D: Pode, se me responder uma coisa.`, `D: Lá dentro tem um dono em cada posição. Ninguém vai te dar nada.`, `D e: Então você vai entrar em campo por quê?`, '?'], [
     { t: '"Pra botar o nosso clube no topo."', obj: 'idolo', fx: { torcida: 6 }, r: c => [`D r: O ${c.casa}? Campeão brasileiro?`, `D: Então começa pela Série B. Não tem jogo fácil lá.`] },
     { t: '"Pra ser o maior nome do mundo."', obj: 'mundo', fx: { ego: 12, moral: 5 }, r: c => [`> pausa 700`, `D p: Eu disse isso uma vez. Neste túnel.`, `D: Primeiro ganha a vaga do Nando Farias. Depois a gente fala do mundo.`] },
     { t: '"Pra ganhar a Copa com o Brasil."', obj: 'copa', fx: { moral: 8 }, r: c => [`D: Vinte e três nomes na lista. Duzentos milhões querendo.`, `D f: Alguém tem que ser.`] },
     { t: '"Pra tirar a família do aperto."', obj: 'casa', fx: { familia: 10 }, r: c => [`> cara D t`, `D t: ${c.F} nunca vai te cobrar isso.`, `D: Mas cada renovação de contrato passa a ter dois jogadores: você e a conta de luz.`] }],
-    { abre: c => c.gk ? 'entrada Final do campeonato sub-20. O técnico do profissional está na arquibancada.' : 'gol Final do campeonato sub-20. O técnico do profissional está na arquibancada.', depois: c => [`D: Combinado, então. Isso é uma promessa.`, `E f: É uma promessa.`, `> som apito`, `*: Segunda-feira, sete da manhã. Centro de treinamento do ${c.casa}.`] });
+    { abre: c => c.gk ? 'entrada Final do campeonato sub-20. O técnico do profissional está na arquibancada.' : 'gol Final do campeonato sub-20. O técnico do profissional está na arquibancada.', traje: 'agasalho', vesteA: 'base', depois: c => [`D: Combinado, então. Isso é uma promessa.`, `E f: É uma promessa.`, `> veste E time`, `D f: Serviu.`, `> som apito`, `*: Segunda-feira, sete da manhã. Centro de treinamento do ${c.casa}.`] });
 
   ev('olavo', 'vestiario', 'olavo', S => S.season > 1 || S.done.abertura, c => [
     `> cara K e`, `O e: Silêncio. ${c.S.nome}, ${c.pos}. Subiu hoje.`,
@@ -477,8 +477,8 @@ const Story = (() => {
     { t: 'Prometer voltar e ganhar a Série A em casa', diz: 'Eu vou voltar. E vou ganhar tudo aqui, ${voc}.', obj: 'idolo', fx: { familia: 16, moral: 8 }, do: S => S.mem.pedido = 1, r: c => [`F c: Então eu espero.`, `F i: Mas não demora, que a novela acaba em março.`] }, { t: '"Um dia, quem sabe."', mudo: 1, fx: { familia: -8 }, r: c => [`F: Um dia.`, `*: E volta a cantar do começo.`] }], { elenco: ['fam', 'davi'], traje: 'casual', tema: 'triste' });
 
   ev('voltaCasa', 'estadio', 'davi', S => S.mem.voltouPraCasa === S.year && S.clubId === S.homeId, c => [
-    `D f: O buraco perto da bandeirinha continua no mesmo lugar.`, `E r: Eu desviei sem olhar!`, c.fl.aposta >= 2 ? `D e: Metade do estádio vai aplaudir. A outra metade ainda não decidiu.` : `D: Escuta. Encaixaram o seu nome numa música velha. À força.`, `> pose D oferece`, `D: Camisa nova. ${c.S.num}.`, `D f: Essa não é emprestada.`, '?'], [
-    { t: 'Vestir e prometer o título', diz: 'Este ano a gente ganha o Brasileirão.', obj: 'idolo', fx: { torcida: 18, davi: 10, moral: 12 }, r: c => [`D r: Fala mais alto que lá atrás não ouviram!`] }, { t: 'Vestir, sem prometer nada', diz: 'Só quero jogar aqui de novo.', mudo: 1, fx: { torcida: 10, moral: 8 }, r: c => [`D: Já é bastante.`] }], { abre: 'entrada De volta para casa.', vazio: 1 });
+    `D f: O buraco perto da bandeirinha continua no mesmo lugar.`, `E r: Eu desviei sem olhar!`, c.fl.aposta >= 2 ? `D e: Metade do estádio vai aplaudir. A outra metade ainda não decidiu.` : `D: Escuta. Encaixaram o seu nome numa música velha. À força.`, `> camisa D`, `D: Camisa nova. ${c.S.num}.`, `D f: Essa não é emprestada.`, '?'], [
+    { t: 'Vestir e prometer o título', diz: 'Este ano a gente ganha o Brasileirão.', obj: 'idolo', fx: { torcida: 18, davi: 10, moral: 12 }, r: c => [`> veste E time`, `D r: Fala mais alto que lá atrás não ouviram!`] }, { t: 'Vestir, sem prometer nada', diz: 'Só quero jogar aqui de novo.', mudo: 1, fx: { torcida: 10, moral: 8 }, r: c => [`> veste E time`, `D: Já é bastante.`] }], { abre: 'entrada De volta para casa.', vazio: 1, traje: 'agasalho', vesteA: 'agasalho' });
 
   /* ---------- Fim de carreira ---------- */
   ev('trinta', 'vestiario', 'medica', S => S.age >= 30, c => [

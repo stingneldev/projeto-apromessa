@@ -8,7 +8,7 @@ const Acoes = (() => {
     K.bol = (x, z) => { K.bola = E.bola(K.g); K.bola.position.set(x, .11, z); return K.bola; };
     K.rola = (dx, dz) => { K.bola.rotation.x += dz / .11; K.bola.rotation.z -= dx / .11; };
     const entra = (a, x, z, r, p) => { if (X.morto) { a.solta(); throw 'cena encerrada'; } const g = Gesto.ator(a); g.root = a.root; a.root.position.set(x, 0, z); a.root.rotation.y = r; g.faz(p || 'firme'); g.k = 1; g.fora = false; E.cena.add(a.root); gente.push(g); return g; };
-    K.eu = async (x, z, r, p, traje) => entra(await Atleta.cria(Art.pers('eu', o.S, traje)), x, z, r, p); K.quem = async (q, x, z, r, p, traje) => entra(await Atleta.cria(Art.pers(q, o.S, traje)), x, z, r, p);
+    K.eu = async (x, z, r, p, traje) => entra(await Atleta.cria(Art.pers('eu', o.S, traje || o.vesteA)), x, z, r, p); K.quem = async (q, x, z, r, p, traje) => entra(await Atleta.cria(Art.pers(q, o.S, traje)), x, z, r, p);
     K.leve = async (d, x, z, r, p) => entra(await Atleta.leve(d), x, z, r, p); K.pessoa = async (d, x, z, r, p) => entra(await Atleta.cria(d), x, z, r, p);
     const SK = ['#f0c4a0', '#d99a6c', '#a86a42', '#8a5230', '#5b3420'], HR = ['curto', 'degrade', 'raspado', 'nago', 'social', 'topete', 'dreads'];
     K.jog = async (i, x, z, r, p, rival) => entra(await Atleta.leve({ skin: SK[(i * 3 + (rival ? 1 : 0)) % 5], hair: HR[i % 7], hc: i % 4 ? '#1d1412' : '#5a3a22', roupa: 'time', shirt: rival ? o.cores[2] : o.cores[0], shirt2: rival ? o.cores[3] : o.cores[1], baixo: rival ? o.cores[3] : o.cores[1], num: 2 + i % 10, ...(rival ? {} : Elenco.colega(o.S, i)), alt: .97 + (i % 5) * .02 }), x, z, r, p);

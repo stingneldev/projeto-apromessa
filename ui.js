@@ -155,7 +155,7 @@
   function fecho(html, prox, rot = 'Seguir') { const x = $('.cine'); x.classList.add('acabou'); $('.topc').remove(); $('.cx').innerHTML = `<div class="fecho">${html}<div class="row"><button class="pri" id="seg">${rot}</button></div></div>`; on('#seg', prox); $('#seg').focus({ preventScroll: true }); }
   function cena(id, daFila) {
     let r = null; const e = T.cena(S, id);
-    palco({ cena: e.cena, elenco: e.elenco, fora: e.fora, roteiro: e.roteiro, traje: e.traje, trajes: e.trajes, tema: e.tema, vazio: e.vazio, abre: e.abre, primeira: e.primeira, premio: e.premio, vence: e.vence, fem: e.fem, semTaca: e.semTaca,
+    palco({ cena: e.cena, elenco: e.elenco, fora: e.fora, roteiro: e.roteiro, traje: e.traje, trajes: e.trajes, vesteA: e.vesteA, tema: e.tema, vazio: e.vazio, abre: e.abre, primeira: e.primeira, premio: e.premio, vence: e.vence, fem: e.fem, semTaca: e.semTaca,
       aoEscolher: i => { r = T.choose(S, id, i); if (r.end) S.pend = r.end; if (daFila) S.fila.shift(); else S.phase = 'event'; if (id === 'dividida') S.novos = [...(S.novos || []), ...Marcas.checa(S)]; /* a tesoura vem como resposta à entrada do Nando */ save(); return r; }, aoSub: (b, i) => { const x = T.sub(S, b, i); save(); return x; },
       fim: () => { const o = r.nova && T.OBJ[r.nova]; if (o) Som.toca('promessa'); if (!o && !r.fx.length) return flow(); fecho(`${o ? `<div class="nova"><b>${r.first ? 'Sua promessa' : 'Sua promessa mudou'}: ${esc(o.nome)}</b><br>${esc(T.objD(S, r.nova))}</div>` : ''}${fxs(r.fx)}`, flow); } });
   }
@@ -254,7 +254,7 @@ ${m.k === 'W' ? '' : ft ? `<section class="sec"><h3>Preparação</h3><div class=
   /* ---------- finais ---------- */
   function final(id) {
     const e = T.ENDS[id], c = T.ctx(S); if (!S.endings.includes(id)) S.endings.push(id); const f = finais(), novo = !f.includes(id); if (novo) store.set('promessa.finais', [...f, id]); save(); const parou = S.phase === 'fim';
-    palco({ c, cena: e.cena, elenco: e.el, fora: e.fora, traje: e.traje, trajes: e.trajes, tema: e.tema || 'epica', roteiro: e.t(c), fim: () => {
+    palco({ c, cena: e.cena, elenco: e.el, fora: e.fora, traje: e.traje, trajes: e.trajes, vesteA: e.vesteA, tema: e.tema || 'epica', roteiro: e.t(c), fim: () => {
       fecho(`<h1>${esc(e.nome)}</h1><p>${novo ? 'Final novo no álbum' : 'Você já conhecia este final'}: ${finais().length} de ${Object.keys(T.ENDS).length}.</p>`, () => {
         if (parou) { S.pend = null; return flow(); } S.pend = null; const k = T.afterEnding(S, id); if (k) { if (S.phase !== 'review') S.phase = 'event'; return flow(); }
         S.jaFoi = S.obj; escolha([`D f: Essa promessa você cumpriu.`, `D p: Dá para fazer outra.`], null, k => { T.setObj(S, k); S.jaFoi = null; flow(); });
