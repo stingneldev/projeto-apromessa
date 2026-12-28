@@ -70,5 +70,5 @@ const Abertura = (() => {
       if (eu2 && !X.pula) { const x = eu2.root.position.x; eu2.a.expr('serio'); K.agita(1); txt(`<div class="ab-e"><small>${esc(Plantel.FUN[S.pos] || Career.POS[S.pos].nome)}</small><b>${S.num} ${esc(S.apelido)}</b><span>${esc(m.my.nome)}</span></div>`); await K.corta({ de: [x + .9, 1.1, 2.1], ate: [x + .4, 1.32, 1.4], alvo: [x, 1.42, 0], fov: 30, mao: .004, lento: .5 }, 2.8, bate(1.1)); txt(''); }
       K.grita(.7); await K.corta(W.taca ? { de: [.5, 1.25, 2.6], ate: [2.6, 4.6, 11], alvo: t => V3(0, 1.2 + t * .5, 0), fov: 40 } : { de: [0, 1.1, 4.4], ate: [0, 5.4, 13], alvo: t => V3(0, 1.2 + t * .5, 0), fov: 42 }, 2.8); await fecha(); }
   }
-  return { uniformes, play };
+  return { uniformes, play, festa: { papel, fogos, flashes } };
 })();

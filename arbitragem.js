@@ -5,6 +5,7 @@ const Arbitro = (() => {
   Object.assign(Gesto.P, {
     bandeira: segura(2.2, { aDx: -2.98, eD: .04, aDz: .05, hx: -.05 }, .1), cartao: segura(2.1, { aDx: -2.9, eD: .06, aDz: .08, hx: -.1 }, .12),
     marca: segura(1.7, { aDx: -1.5, eD: .04, aDz: .1, aEx: -1.35, eE: 2.2, aEy: -.45 }, .12), ouvido: segura(4.8, { aEx: -1.7, eE: 2.45, aEz: .75, aDx: -1.25, eD: .25, aDz: .3, hx: .1 }, .05, .95),
+    vantagem: segura(1.5, { aEx: -1.35, aDx: -1.35, eE: .25, eD: .25, aEz: .18, aDz: .18, rx: .08 }, .2, .8),
     telinha: parc(Object.assign(t => { const k = clamp(Math.min(t / .25, (1.8 - t) / .25), 0, 1), a = clamp((t - .25) / 1.2, 0, 1), y = a < .4 ? -1.75 : a < .75 ? -1.75 + (a - .4) / .35 * .75 : -1, z = a < .4 ? a / .4 * .5 : a < .75 ? .5 : .5 - (a - .75) / .25 * .5; return { aEx: y * k, aDx: y * k, eE: .35 * k, eD: .35 * k, aEz: z * k, aDz: z * k, aEy: -.12 * k, aDy: -.12 * k }; }, { dur: 1.8 }))
   });
   /* o trio veste a cor mais distante dos dois times */
@@ -32,21 +33,26 @@ const Arbitro = (() => {
     if (p.i) { const up = q.an === 'bandeira' && q.te > .12, y = up ? -1 : 1, o = up ? Math.round(Math.sin(q.te * 14)) : 0; R('#0e0b14', -1.5, up ? -14 : -1, 3, 15); R('#d9d3c0', -.5, up ? -13 : 0, 1, 13); const f = up ? -14 : 5; R('#0e0b14', 1, f - 1 + o * .5, 11, 10); R('#ffd23c', 1, f + o * .5, 10, 8); R('#e4452f', 1, f + o * .5, 5, 4); R('#e4452f', 6, f + 4 + o * .5, 5, 4); }
     else if (q.an === 'cartao' && q.te > .16) { R('#0e0b14', -4, -12, 8, 12); R(p.cartao === 'vermelho' ? '#e2342b' : '#ffd23c', -3, -11, 6, 10); }
   }
-  /* ---------- painel do VAR ---------- */
+  /* ---------- VAR: a tela da cabine ---------- */
   const PORQUE = { linha: ['Checando impedimento', 'Gol confirmado', 'Gol anulado'], dentro: ['Checando o pênalti', 'Pênalti confirmado', ''], fora: ['Checando o pênalti', '', 'Falta fora da área'], nada: ['Checando o pênalti', '', 'Pênalti anulado'], falta: ['Checando o pênalti', 'Pênalti confirmado', ''] };
-  const abre = el => { const d = document.createElement('div'); d.className = 'varb'; d.setAttribute('role', 'status'); d.innerHTML = '<header><b>VAR</b><span></span></header><canvas width="264" height="132" aria-hidden="true"></canvas><p></p>'; el.append(d); return d; };
   const medida = c => c < 10 ? 'poucos centímetros' : `${c} cm`;
-  function pinta(d, E, v, kits, t) {
-    const T = PORQUE[v.porque], fim = v.fase === 2, h = d.querySelector('span'), p = d.querySelector('p'), tx = fim ? T[v.ok ? 1 : 2] : T[0], cm = Math.round(Math.abs(v.g || 0) * 100), sb = !fim ? 'A cabine está revendo o lance' : v.tipo === 'gol' ? v.ok ? `Posição legal por ${medida(cm)}` : `Impedimento por ${medida(cm)}` : { dentro: 'O contato foi dentro da área', fora: 'O contato foi fora da área', nada: 'Não houve falta', falta: 'Falta clara' }[v.porque];
-    if (h.textContent !== tx) h.textContent = tx; if (p.textContent !== sb) p.textContent = sb; d.dataset.v = fim ? v.ok ? 'sim' : 'nao' : '';
-    const c = d.querySelector('canvas'), x = c.getContext('2d'), w = c.width, H = c.height, H0 = H, a = v.foto[v.k], zg = v.tipo === 'gol' && v.foto.filter(q => q.team !== a.team && !q.off).sort((q, r) => (r.x - q.x) * v.d)[1] || a, e = v.tipo === 'gol' ? clamp((H0 - 52) / (Math.abs(zg.y - a.y) || 1), 4, 13) : 8.5, Lx = v.tipo === 'gol' ? v.team ? E.W * (1 - v.L) : E.W * v.L : 0, cx = v.tipo === 'gol' ? Lx + v.d * 1.5 : clamp(v.x, 8, E.W - 8), cy = v.tipo === 'gol' ? (a.y + zg.y) / 2 - 9 / e : v.y, X = q => Math.round((q - cx) * e + w / 2), Y = q => Math.round((q - cy) * e + H / 2), R = (k, i, j, l, n) => { x.fillStyle = k; x.fillRect(i, j, l, n); };
-    for (let i = Math.floor((cx - w / e) / 5.75), n = i + w / e / 2; i < n + 12; i++) R(i % 2 ? '#2c6a3a' : '#327443', X(i * 5.75), 0, Math.ceil(5.75 * e) + 1, H);
-    if (Y(0) > 0) R('#1b4527', 0, 0, w, Y(0)); if (Y(E.H) < H) R('#1b4527', 0, Y(E.H), w, H);
-    const br = '#e9f0ea'; for (const s of [0, 1]) { const gx = s ? E.W : 0, bx = s ? E.W - E.BOXX : E.BOXX; R(br, X(gx) - 1, Y(0), 2, Y(E.H) - Y(0)); R(br, X(bx) - 1, Y(E.CY - E.BOXY), 2, Y(E.CY + E.BOXY) - Y(E.CY - E.BOXY)); for (const y of [E.CY - E.BOXY, E.CY + E.BOXY]) R(br, Math.min(X(gx), X(bx)), Y(y) - 1, Math.abs(X(gx) - X(bx)), 2); }
-    const bon = (q, f) => { const i = X(q.x), j = Y(q.y); R('#0008', i - 5, j - 1, 11, 4); R('#0e0b14', i - 5, j - 17, 11, 18); R(kits[q.team][0], i - 4, j - 10, 9, 7); R('#e0b48c', i - 4, j - 16, 9, 6); R(kits[q.team][1], i - 4, j - 3, 9, 3); if (f) { R('#ffd23c', i - 1, j - 24, 3, 4); } };
-    v.foto.filter(q => !q.off).sort((q, r) => q.y - r.y).forEach(q => bon(q, q === a));
-    if (v.tipo === 'gol') { const k = fim ? 1 : clamp(t / 3.4, 0, 1), s = 1 - Math.pow(1 - k, 3), az = X(Lx), ver = X(Lx + v.d * v.g + v.d * (1 - s) * 7 * Math.cos(t * 5)); x.globalAlpha = .9; R('#58b6ff', az - 1, 0, 2, H); if (t > 1 || fim) R(fim ? v.ok ? '#74e39a' : '#ff5a45' : '#ffd23c', ver - 1, 0, 2, H); x.globalAlpha = 1; }
-    else { const i = X(v.x), j = Y(v.y), r = fim ? 7 : 7 + Math.round((Math.sin(t * 6) + 1) * 3), k = fim ? v.ok ? '#74e39a' : '#ff5a45' : '#ffd23c'; for (const [q, y] of [[-r, 0], [r, 0], [0, -r], [0, r]]) R(k, i + q - 2, j + y - 2, 4, 4); }
+  const textos = v => ({ olha: PORQUE[v.porque][0], decide: PORQUE[v.porque][v.ok ? 1 : 2], sobre: v.tipo === 'gol' ? `${v.ok ? 'Posição legal' : 'Impedimento'} por ${medida(Math.round(Math.abs(v.g || 0) * 100))}` : { dentro: 'O contato foi dentro da área', fora: 'O contato foi fora da área', nada: 'Não houve falta', falta: 'Falta clara' }[v.porque] });
+  const abre = el => { const d = document.createElement('div'); d.className = 'vart'; d.setAttribute('role', 'status'); d.innerHTML = '<div class="vmon" aria-hidden="true"><i></i><i></i><i></i><i></i></div><header><b>VAR</b><span></span></header><div class="vcam nums" aria-hidden="true"><span>Câmera 3</span><b></b></div><div class="vtr" aria-hidden="true"><i class="vpas"></i><i class="vcab"></i></div><p class="vdec"><b></b><span></span></p>'; el.append(d); return d; };
+  /* linhas no gramado, por baixo dos jogadores: u é o avanço de cada traço, de 0 a 1 */
+  function riscos(x, E, v, { X, Y }, u, u2, fim) {
+    const cor = fim ? v.ok ? '#74e39a' : '#ff5a45' : '#ffd23c', y0 = Y(0), h = Y(E.H) - y0, R = (c, a, b, l, n) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), Math.round(l), Math.round(n)); };
+    if (v.tipo === 'gol') {
+      const L = v.team ? E.W * (1 - v.L) : E.W * v.L, a = X(L), c = X(L + v.d * v.g), gol = X(v.d > 0 ? E.W : 0); x.globalAlpha = .13 * u; R('#58b6ff', Math.min(a, gol), y0, Math.abs(gol - a), h); x.globalAlpha = 1;
+      R('#0b0f16', a - 2, y0, 4, h * u); R('#58b6ff', a - 1, y0, 2, h * u); if (u2 > 0) { R('#0b0f16', c - 2, y0 + h * (1 - u2), 4, h * u2); R(cor, c - 1, y0 + h * (1 - u2), 2, h * u2); }
+    } else {
+      const d = v.d, bx = X(d > 0 ? E.W - E.BOXX : E.BOXX), gx = X(d > 0 ? E.W : 0), y1 = Y(E.CY - E.BOXY), y2 = Y(E.CY + E.BOXY); x.globalAlpha = .16 * u; R('#58b6ff', Math.min(bx, gx), y1, Math.abs(gx - bx), y2 - y1); x.globalAlpha = 1; R('#0b0f16', bx - 2, y1, 4, (y2 - y1) * u); R('#58b6ff', bx - 1, y1, 2, (y2 - y1) * u);
+      if (u2 > 0) { const i = X(v.x), j = Y(v.y), r = 13 + (1 - u2) * 40; for (let n = 0; n < 28; n++) { const t = n / 28 * Math.PI * 2; R('#0b0f16', i + Math.cos(t) * r - 2, j + Math.sin(t) * r * .55 - 2, 5, 5); } for (let n = 0; n < 28; n++) { const t = n / 28 * Math.PI * 2; R(cor, i + Math.cos(t) * r - 1, j + Math.sin(t) * r * .55 - 1, 3, 3); } }
+    }
   }
-  return { trio, look, anda, mao, abre, pinta };
+  /* o quadrado do VAR: as duas mãos saem do alto, descem pelos lados e se encontram embaixo. [x, y] é o centro, a vai de 0 a 1 */
+  function quadrado(x, cx, cy, w, h, a, s = 1) {
+    const tr = [w / 2, h, w / 2], tot = w + h; let falta = a * tot; const T = (c, i, j, l, n) => { x.fillStyle = c; x.fillRect(cx + i, cy + j, l, n); };
+    for (const [c, g] of [['#0b0f16', 2 * s], ['#ffffff', 1 * s]]) { falta = a * tot; tr.forEach((L, i) => { const q = Math.min(L, Math.max(0, falta)); falta -= L; if (q <= 0) return; for (const l of [-1, 1]) if (i === 0) T(c, l > 0 ? 0 : -q, -h / 2 - g, q + (l > 0 ? g : 0), g * 2); else if (i === 1) T(c, l * w / 2 - g, -h / 2 - g, g * 2, q + g); else T(c, l > 0 ? w / 2 - q : -w / 2, h / 2 - g, q, g * 2); }); }
+  }
+  return { trio, look, anda, mao, abre, textos, riscos, quadrado };
 })();

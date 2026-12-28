@@ -183,6 +183,15 @@ const Career = (() => {
     if (a === 'tecnico') return treina(S, 'video', Math.round(rnd(38, 62))).fx;
     return fx(S, { dinheiro: Math.round((5 + S.r.fama * S.r.fama * .12)), fama: 2, torcida: 1, energia: -9, tecnico: -2 });
   }
+  /* mata-mata que tem prorrogação: Copa do Mundo e demais torneios de seleções, copas europeias, Mundial e final continental. Copa do Brasil, estaduais e supercopas vão direto aos pênaltis */
+  const prorroga = m => m.k !== 'L' && !m.grupo && (m.k === 'W' || m.k === 'E' && m.tipo === 'mun' || m.k === 'N' && (LEAGUES[m.my.lg] || {}).cont === 'EU' || m.k === 'I' && ((LEAGUES[m.my.lg] || {}).cont === 'EU' || m.fase === 'Final'));
+  /* a rodada decidiu a temporada? título, acesso, queda ou vaga que ninguém mais tira, uma vez só cada */
+  function selou(S) {
+    const lg = club(S).lg, L = LEAGUES[lg], tb = standings(S), i = tb.findIndex(t => t.id === S.clubId), p = tb[i].p, r3 = 3 * (rounds(S) - round(S)), fim = !r3, longe = j => fim || p - (tb[j] ? tb[j].p : -99) > r3, sobe = Object.values(LEAGUES).find(x => x.sub === lg), z = L.sub ? tb.length - L.n : 99, Q = L.intl, l = [];
+    if (i === 0 && longe(1)) l.push({ t: 'titulo', para: L.nome }); if (sobe && i < sobe.n && longe(sobe.n)) l.push({ t: 'acesso', para: sobe.nome }); if (i >= z && (fim || tb[z - 1].p - p > r3)) l.push({ t: 'queda', para: LEAGUES[L.sub].nome });
+    if (fim && Q && !l.length) { const v = lg === 'SAU' ? i < 4 && Q[0] : i < Q[1] ? Q[0] : i < Q[3] ? Q[2] : ''; if (v) l.push({ t: 'vaga', para: v }); } if (fim && !l.length && i < z && i >= z - 2) l.push({ t: 'salvou', para: L.nome });
+    const M0 = S.mem.selo && S.mem.selo.y === S.year ? S.mem.selo : S.mem.selo = { y: S.year, l: [] }, n = l.filter(x => !M0.l.includes(x.t)); M0.l.push(...n.map(x => x.t)); return n[0] ? { ...n[0], sobe: n.length > 1 && n[1].t === 'acesso' ? n[1].para : '' } : null;
+  }
   /* aplica o resultado do jogo e avança o resto da rodada */
   function finish(S, m, r, res) {
     const won = res.score[0] > res.score[1], lost = res.score[0] < res.score[1], notes = [], rec0 = RC().foto(S); let score = res.score, pens = null, duelo = null, tal = null; if (S.rival) S.rival.novo = 0;
@@ -210,7 +219,7 @@ const Career = (() => {
     if (m.k === 'N' || m.k === 'I') { const c = S.cups[m.k]; playCup(S, m.k, pass); if (!pass) { c.alive = false; notes.push(m.fase === 'Final' ? `Vice: ${m.comp}` : `Eliminação: ${m.comp}`); } else if (m.fase === 'Final') { c.won = true; title(S, m.comp, S.clubId, m.k); notes.push(`Título: ${m.comp}`); } else notes.push(`Classificação para a próxima fase: ${m.comp}`); }
     if (m.k === 'W') { const w = S.wc; w.i++; if (m.grupo) { w.pts += won ? 3 : lost ? 0 : 1; if (w.i === 3) { if (w.pts >= 4 || (w.pts === 3 && Math.random() < .5)) notes.push(`O Brasil passou de fase com ${w.pts} pontos`); else { w.over = true; notes.push(`O Brasil caiu na fase de grupos com ${w.pts} pontos`); } } } else if (!pass) { w.over = true; notes.push(`O Brasil está fora: ${w.nome}`); } else if (w.i === 3 + w.fases.length) { w.over = true; w.won = true; title(S, w.nome, 'BRA', 'W'); notes.push(`Brasil campeão: ${w.nome}`); } }
     if (m.k === 'E') { const e = CP().anda(S, m, won, lost, pass); notes.push(...e.n); if (e.taca) title(S, m.comp, S.clubId, m.tipo); }
-    notes.push(...RC().avisa(S, m, rec0)); tick(S); if (!'WE'.includes(m.k)) advance(S); return { notes, pass, pens, duelo, tal };
+    notes.push(...RC().avisa(S, m, rec0)); tick(S); if (!'WE'.includes(m.k)) advance(S); if (res.pro) notes.unshift(`Jogo decidido ${pens === null ? 'na prorrogação' : 'depois da prorrogação'}`); return { notes, pass, pens, duelo, tal, selo: m.k === 'L' ? selou(S) : null };
   }
   function title(S, nome, cid, k) { S.titles.push({ nome, k, year: S.year, club: cid, rafa: cid !== 'BRA' && S.rafa.club === cid }); fx(S, { torcida: 12, fama: 6, moral: 15, vestiario: 6 }); }
   function tick(S) { const T = k => CT().tem(S, k); S.money = Math.max(0, S.money + S.salary + MC().renda(S) + CT().semana(S)); if (T('assessor')) S.r.fama = Math.min(100, S.r.fama + .3); fx(S, { energia: T('nutri') ? 14 : 11, familia: T('casa') ? -.6 : -1.2, vestiario: -.45, davi: -.3 }); S.r.moral += (58 - S.r.moral) * .04; const teto = LEAGUES[club(S).lg].eu ? 100 : { B: 30, A: 58, POR: 75, SAU: 62 }[club(S).lg] || 45; if (S.r.fama > teto) S.r.fama -= (S.r.fama - teto) * .12; }
@@ -292,6 +301,6 @@ const Career = (() => {
     if (S.season === 1 && !S.flags.rafaSaiu) return; const c = inLg(S, lg).filter(x => x.id !== S.clubId).sort((a, b) => Math.abs(a.lvl - S.rafa.ovr) - Math.abs(b.lvl - S.rafa.ovr)); S.rafa.club = c[ri(0, 2)].id;
   }
   const fmt = k => k >= 1000 ? `R$ ${(k / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : `R$ ${Math.round(k)} mil`;
-  return { DIF, dificulta, segue, wage, criaRival, rival, forcaRival, clima, peso, migrate, LEAGUES, NAC, torneio, faseCup, POS, ATTR, ACT, SEQ, FASE, create, newSeason, rounds, ovr, club, league, match, role, startMin, facesRafa, effAttrs, partial, quick, finish, standings, artilheiros, activity, treina, DESAFIO, metaPos, desafia, cobra, fx, over, called, startWC, endSeason, offers, exige, aceita, sign, placeRafa, fmt, round, clamp, ri, pick, kind };
+  return { prorroga, selou, DIF, dificulta, segue, wage, criaRival, rival, forcaRival, clima, peso, migrate, LEAGUES, NAC, torneio, faseCup, POS, ATTR, ACT, SEQ, FASE, create, newSeason, rounds, ovr, club, league, match, role, startMin, facesRafa, effAttrs, partial, quick, finish, standings, artilheiros, activity, treina, DESAFIO, metaPos, desafia, cobra, fx, over, called, startWC, endSeason, offers, exige, aceita, sign, placeRafa, fmt, round, clamp, ri, pick, kind };
 })();
 if (typeof module !== 'undefined') module.exports = Career;
