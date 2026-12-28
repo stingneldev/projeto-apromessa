@@ -174,7 +174,7 @@ const Career = (() => {
   };
   const metaPos = S => S.pos === 'GOL' ? 'muro' : ['ZAG', 'LD', 'LE', 'VOL'].includes(S.pos) ? 'trava' : ['ATA', 'SA'].includes(S.pos) ? 'gol' : 'part';
   function desafia(S, id, de, p, sim, nao, k) { S.desafio = { k: k || metaPos(S), id, de, p, sim: sim[0], fs: sim[1], nao: nao[0], fn: nao[1] }; }
-  function cobra(S, res) { const d = S.desafio; if (!d || !(res.min > 0)) return null; S.desafio = null; if (d.k === 'duelo' && !res.duelo) return null; const D1 = DESAFIO[d.k], ok = !!D1.ok(res.st, res.score, res.rating, res.duelo); fx(S, ok ? d.fs : d.fn); S.mem['dz_' + d.id] = ok ? 1 : 2; if (ok) S.mem.desafios = (S.mem.desafios || 0) + 1; return { ok, t: D1.t, sim: d.sim, nao: d.nao }; }
+  function cobra(S, res) { const d = S.desafio; if (!d || !(res.min > 0)) return null; S.desafio = null; if (d.k === 'duelo' && !res.duelo) return null; const D1 = DESAFIO[d.k], ok = !!D1.ok(res.st, res.score, res.rating, res.duelo); fx(S, ok ? d.fs : d.fn); S.mem['dz_' + d.id] = ok ? 1 : 2; if (ok) S.mem.desafios = (S.mem.desafios || 0) + 1; return { ok, id: d.id, de: d.de, t: D1.t, sim: d.sim, nao: d.nao }; }
   function activity(S, a) {
     if (a === 'treino') return treina(S, S.train, Math.round(rnd(36, 62))).fx;
     if (a === 'descanso') return fx(S, { energia: 28, moral: 2 });

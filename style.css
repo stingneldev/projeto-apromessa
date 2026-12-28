@@ -442,3 +442,5 @@ button:active:not(:disabled){box-shadow:inset 0 3px #0000004d}
 .f-faixa .hud .acr,.f-linha .hud .acr{order:-1}
 .desf .df-e{border-bottom-width:7px}.d-vitoria .df-e{border-color:var(--ok)}.d-derrota .df-e{border-color:#ff5a45}.desf .df-e b{font-size:clamp(44px,7.6vw,104px);line-height:.88}
 .desf .df-g{align-content:start;padding-top:calc(9vh + clamp(14px,5vh,54px));background:linear-gradient(#080b0dd0,#080b0d80 44%,#080b0d00 64%)}.desf .df-g>b{font-size:clamp(58px,min(13vw,24vh),190px)}.desf .df-g em{font-style:normal;padding:0 10px}.d-titulo .df-g>b,.d-acesso .df-g>b{color:var(--am)}.d-queda .df-g>b,.d-cai .df-g>b{color:#ff7a66}
+.df-d>p{margin:8px 0 0;max-width:44ch;font:500 clamp(16px,1.7vw,21px)/1.35 var(--txt);text-wrap:pretty}.q-v.df-d{border-color:var(--ok)}.q-p.df-d{border-color:#ff5a45}.q-e.df-d{border-color:var(--am)}.desf .df-d b{font-size:clamp(38px,5.6vw,78px)}
+@media(max-width:760px){.ab-e.df-d{bottom:calc(5vh + 138px)}}

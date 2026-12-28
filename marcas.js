@@ -36,6 +36,14 @@ const Marcas = (() => {
   const renda = S => S.patro ? S.patro.l.reduce((a, x) => a + x.v, 0) : 0;
   const bonus = S => { const p = S.patro; if (!p || !p.chut) return {}; const b = { ...M[p.chut][S.pos === 'GOL' ? 'bg' : 'b'] }; if (p.fiel) for (const k in b) b[k] += 1; if (p.sua) for (const k in b) b[k] += 1; return b; };
   const sapato = S => S.patro && S.patro.chut ? (S.patro.sua ? '#e8c04a' : M[S.patro.chut].c) : null;
+  /* a chuteira inteira: cor, segunda cor e de quem é o desenho da lateral */
+  const bota = S => sapato(S) ? { sapato: sapato(S), sapato2: S.patro.sua ? '#1a1712' : M[S.patro.chut].c2, marcaC: S.patro.chut } : {};
+  /* desenho da lateral, igual no jogador e na vitrine. s: 0 no calcanhar, 1 no bico; h: 0 na boca, 1 na sola */
+  const RISCO = {
+    umbrao: (s, h) => { const d = Math.abs(s - .47) / .22 + Math.abs(h - .52) / .27; return d < 1 && d > .42; }, mizunho: (s, h) => (s > .24 && s < .7 && Math.abs(h - .4 - (s - .24) * .1) < .07) || (s > .34 && s < .6 && Math.abs(h - .63 - (s - .34) * -.15) < .07), jomba: (s, h) => { const d = s - .34 - (h - .5) * .2; return h > .28 && h < .78 && ((d > 0 && d < .09) || (d > .16 && d < .25)); },
+    zarpa: (s, h) => s > .2 && s < .72 && Math.abs(h - .34 - .42 * Math.pow(1 - (s - .2) / .52, 2)) < .1, oriz: (s, h) => s > .2 && s < .76 && (s < .34 ? Math.abs(h - .42 - (s - .2) * 1.7) < .11 : Math.abs(h - .66 + (s - .34) * .85) < .13 * (1.15 - (s - .34) * 1.9)), brumo: (s, h) => { const d = s - .28 + (h - .5) * .22; return h > .26 && h < .8 && d > 0 && d < .36 && d % .13 < .075; }
+  };
+  const risco = (id, s, h) => (RISCO[id] || RISCO.jomba)(s, h);
 
   /* ---------- desbloqueios: k = lista de movimentos, v = item, r = o que falta, ok = condição ---------- */
   const tot = (S, k) => (S.hist || []).reduce((a, h) => a + (h[k] || 0), 0) + ((S.stats || {})[k] || 0), gk = S => S.pos === 'GOL';
@@ -53,6 +61,6 @@ const Marcas = (() => {
   /* o que entrou agora; guarda e devolve */
   function checa(S) { if (S.desb === 1) return []; S.desb = S.desb || []; const n = lista(S).filter(x => !S.desb.includes(id(x)) && x.ok(S)); n.forEach(x => S.desb.push(id(x))); return n.map(id); }
   const pega = s => L.find(x => id(x) === s), fechados = S => S.desb === 1 ? [] : L.filter(x => x.k === 'drible' && !tem(S, x.k, x.v)).map(x => x.v);
-  return { M, PEQ, GRA, ficha, TV, simb, logo, letreiro, pinta, emissora, P, assina, renda, bonus, sapato, L, lista, item, tem, checa, pega, fechados, tot };
+  return { M, PEQ, GRA, ficha, TV, simb, logo, letreiro, pinta, emissora, P, assina, renda, bonus, bota, risco, sapato, L, lista, item, tem, checa, pega, fechados, tot };
 })();
 if (typeof module !== 'undefined') module.exports = Marcas;
