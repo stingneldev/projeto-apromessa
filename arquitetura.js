@@ -250,7 +250,7 @@ const Arq = (() => {
     }
     /* refletores em torre */
     const luzes = [], rf = a.tem('refl'); if (rf) { const L = rf[1] > 4 ? [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]] : [[-1, -1], [1, -1], [-1, 1], [1, 1]]; for (const [sx, sz] of L) { const t = Math.atan2(sz, sx), c = pt(sx ? t : sz * PI / 2, P(sx ? t : sz * PI / 2) + pd + (a.ca ? -P(t) * .4 : 5), 0); if (!sx && sz > 0) c[0] = RX * .72; const alto = (hm + 17) * k; bar([c[0], 0, c[2]], [c[0], alto, c[2]], 1, '#9aa3ad'); luzes.push([c[0], alto, c[2]]); } }
-    const S = [PI * 1.5, PI / 2, 0, PI]; return { a, G, degraus, ts, tem, barras, blocos, luzes, H: hm * k, ht: hm * k + 1.4 + folga, PR: hm * k * 1.12 + 4, R: RX + Math.max(P(0), P(PI)) + pd, B: RZ + P(PI / 2) + pd + (a.x.some(q => q[0] === 'predio' && q[1] === 'P') ? a.tem('predio')[3] * k + 1 : 0), BF: RZ + P(PI * 1.5) + pd, pt, P, Hs: S.map(H) };
+    const S = [PI * 1.5, PI / 2, 0, PI]; return { coberto, dentro, a, G, degraus, ts, tem, barras, blocos, luzes, H: hm * k, ht: hm * k + 1.4 + folga, PR: hm * k * 1.12 + 4, R: RX + Math.max(P(0), P(PI)) + pd, B: RZ + P(PI / 2) + pd + (a.x.some(q => q[0] === 'predio' && q[1] === 'P') ? a.tem('predio')[3] * k + 1 : 0), BF: RZ + P(PI * 1.5) + pd, pt, P, Hs: S.map(H) };
   }
   return { de, monta, D };
 })();
