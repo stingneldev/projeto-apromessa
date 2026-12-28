@@ -274,7 +274,7 @@ const Engine = (() => {
       if (q.team !== p.team || q === p || q.off || q.r === 'GOL') continue; const d = dist(p, q); if (d < 4 || d > 38) continue;
       const pr = prog(q, q.x); if (pg0 < .3 && pr < .3 && Math.abs(q.y - CY) < 9 && lane(m, p, q, 1 - p.team) < 2.4) continue; /* não atravessa bola na frente da própria área */ if (pr > line + (m.o.imped === false ? .01 : .036)) continue; const corre = q.inf && m.t - q.inf < .15 && q.vx * q.d > 3;
       const open = Math.min(near(m, q, 1 - p.team).d, 8) / 8, ln = Math.min(lane(m, p, q, 1 - p.team), 4) / 4;
-      let s = (q.rv && !q.gruda ? .14 : 0) + (pr - prog(p, p.x)) * (1.5 + .9 * gana(m, p)) + open * .7 + ln * .8 - Math.abs(d - 15) / 45 - .75 + rnd(.3); if (q.user && !m.auto) s += .24 - .5 * gana(m, p); if (corre) s += .5;
+      let s = (q.rv && !q.gruda ? .14 : 0) + (pr - prog(p, p.x)) * (1.5 + .9 * gana(m, p)) + open * .7 + ln * .8 - Math.abs(d - 15) / 45 - .75 + rnd(.3); if (q.user && !m.auto) s += .24 + (m.o.bolas || 0) - .5 * gana(m, p); if (corre) s += .5;
       if (pr > .82 && Math.abs(q.y - CY) < 12) s += .4; if (fundo && pr > .78 && pr < pg0 && Math.abs(q.y - CY) < 10) s += .3 + open * .4; /* bola para trás, para quem chega */ if (preso && Math.abs(q.y - p.y) > 20 && open > .8) s += .22; /* vira o jogo */ if (s > bs) { bs = s; b = q; }
     } return b;
   }
@@ -368,7 +368,7 @@ const Engine = (() => {
   function doRestart(m) {
     const n = m.next; m.mode = 'play'; m.next = null;
     if (n.type === 'kick') return kickoff(m, n.team);
-    if (n.type === 'meio') { m.half++; m.min = LIM[m.half - 1]; m.acr = null; m.perde = m.extra = m.corre = 0; m.fimte = 0; m.stamina = Math.min(1, m.stamina + (m.half === 2 ? .3 : .15)); if (m.half === 3) m.pro = 1, m.saiP = Math.random() < .5 ? 0 : 1; emit(m, 'half', { half: m.half }); return kickoff(m, m.half === 2 ? 1 : m.half === 3 ? m.saiP : 1 - m.saiP); }
+    if (n.type === 'meio') { m.half++; m.min = LIM[m.half - 1]; m.acr = null; m.perde = m.extra = m.corre = 0; m.fimte = 0; m.stamina = Math.min(1, m.stamina + (m.half === 2 ? .3 : .15) + (m.o.gas || 0)); if (m.half === 3) m.pro = 1, m.saiP = Math.random() < .5 ? 0 : 1; emit(m, 'half', { half: m.half }); return kickoff(m, m.half === 2 ? 1 : m.half === 3 ? m.saiP : 1 - m.saiP); }
     if (n.type === 'pen') {
       let k = [9, 10, 8, 7, 6].map(i => m.ps[n.team * 11 + i]).find(q => !q.off) || m.ps[n.team * 11 + 9]; if (n.team === 0 && m.u && !m.u.off && m.o.userPen && m.u.r !== 'GOL') k = m.u; if (m.serie) k = m.serie.k;
       const gx = px(n.team, 1);
@@ -503,6 +503,11 @@ const Engine = (() => {
     if (at) m.charge = Math.min(1, m.charge + dt * (B.gol ? .82 : .95)); else if (m.charge > 0) { const c = m.charge; lembra(m, inp); return bate(m, c); }
     if (novo('pass') && !m.charge && !pen) { const q = mira(m, k, B.gol ? k.fx : B.tx - k.x, B.gol ? k.fy : B.ty - k.y, 10) || near(m, k, 0).p; if (q) { m.mode = 'play'; m.bp = null; m.presoP = true; lembra(m, inp); return pass(m, k, q); } }
     lembra(m, inp); if (B.t > (pen ? 12 : 16) && !m.o.aula) { if (pen) return bate(m, m.charge || .3); m.charge = 0; deixa(m); }
+  }
+  /* gol nos minutos finais: a partir dos 85 (ou dos 115 na prorrogação). Diz o que ele fez com o placar */
+  function tardio(l, i = (l || []).length - 1) {
+    const q = l && l[i]; if (!q) return null; const n = parseInt(q.m, 10); if (!(n >= 85 && n <= 90 || n >= 115)) return null; let d = 0, atras = false;
+    for (let j = 0; j <= i; j++) { if (d < 0) atras = true; d += l[j].t === q.t ? 1 : -1; } return { t: q.t, m: q.m, k: d === 0 ? 'empate' : d === 1 ? atras ? 'virada' : 'vitoria' : 'fim' };
   }
   function goal(m, team) {
     if (m.o.aula) { if (m.o.aula === 2) emit(m, 'gol2', { team }); return restart(m, 'kick', 0, W / 2, CY); } if (m.serie) return fimCob(m, team === m.serie.vez);
@@ -808,6 +813,6 @@ const Engine = (() => {
   function lostPass(m) { const b = m.ball; if (b.target && b.last === m.u && m.u) { m.st.lost++; rate(m, -.06); } }
   /* em casa sem sofrer gol, o goleiro e a defesa ganham nota no fim */
   const fecho = m => m.u && m.score[1] === 0 && (DEF.includes(m.u.r) || m.u.r === 'VOL') ? (m.u.r === 'GOL' ? .8 : .5) : 0;
-  return { versao: 'Beta · versão 0.9.28', FORMAS, BATE, JFALTA, JPEN, trocaJeito, nomeJeito, zona, arco, miraLat, em, vagaDe, fecho, mira, alvo, caminho, G, W, H, CY, GOAL, BAR, malha, BOXX, BOXY, create, update, offside, offLine, px, near, abreSerie, saldo, give, minuto, LIM };
+  return { versao: 'Beta · versão 0.9.29', FORMAS, BATE, JFALTA, JPEN, trocaJeito, nomeJeito, zona, arco, miraLat, em, vagaDe, fecho, mira, alvo, caminho, G, W, H, CY, GOAL, BAR, malha, BOXX, BOXY, create, update, offside, offLine, px, near, tardio, abreSerie, saldo, give, minuto, LIM };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

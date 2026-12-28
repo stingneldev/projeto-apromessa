@@ -57,18 +57,26 @@ const Copas = (() => {
   const ELI = 'Eliminatórias da Copa', DATAS = [6, 13, 20], poi = l => { let k = 0, p = Math.exp(-l), s = p; const u = Math.random(); while (u > s && k < 8) { k++; p *= l / k; s += p; } return k; };
   const forca = n => n === 'Brasil' ? 84 : D.NAC.find(x => x.nome === n).lvl, golsN = (a, b, casa) => poi(Math.max(.25, Math.min(3.4, 1.2 + (a - b) * .055 + (casa ? .3 : 0))));
   function rodada(e, r) { const o = e.ord, n = o.length, v = r % (n - 1), rot = o.slice(1); for (let i = 0; i < v; i++) rot.unshift(rot.pop()); const l = [o[0], ...rot], g = []; for (let i = 0; i < n / 2; i++) { const p = (i || v) % 2 ? [l[i], l[n - 1 - i]] : [l[n - 1 - i], l[i]]; g.push(r >= n - 1 ? [p[1], p[0]] : p); } return g; }
+  const MK = () => typeof Mercado !== 'undefined' ? Mercado : require('./mercado.js');
   const soma = (e, a, b, x, y) => { for (const [n, p, c] of [[a, x, y], [b, y, x]]) { const t = e.tb[n]; t.j++; t.gp += p; t.gc += c; t.v += p > c; t.p += p > c ? 3 : p === c ? 1 : 0; } };
   const tabela = e => Object.entries(e.tb).map(([nome, t]) => ({ nome, ...t, sg: t.gp - t.gc })).sort((a, b) => b.p - a.p || b.v - a.v || b.sg - a.sg || b.gp - a.gp);
   const lugar = S => tabela(S.eli).findIndex(t => t.nome === 'Brasil') + 1;
   function joga(S, meu) { const e = S.eli; for (const [a, b] of rodada(e, e.r)) { const eu = a === 'Brasil' || b === 'Brasil'; if (eu && meu) { const [x, y] = a === 'Brasil' ? meu : [meu[1], meu[0]]; soma(e, a, b, x, y); } else soma(e, a, b, golsN(forca(a), forca(b), 1), golsN(forca(b), forca(a), 0)); } e.r++; }
   /* o sorteio de um novo ciclo; carreira que chega no meio dele encontra as rodadas anteriores já disputadas */
   function ciclo(S) { const y = S.year + ((2 - S.year % 4) + 4) % 4; if (y === S.year) return; if (!S.eli || S.eli.copa !== y) { S.eli = { copa: y, r: 0, ord: mistura(['Brasil', ...D.NAC.filter(n => n.conf === 'S').map(n => n.nome)]), tb: {} }; for (const n of S.eli.ord) S.eli.tb[n] = { p: 0, j: 0, v: 0, gp: 0, gc: 0 }; } const c = S.year - (y - 3), ja = c * 6 + 2 * DATAS.filter(w => w < S.week).length; while (S.eli.r < ja) joga(S); }
-  const falta = S => { const l = []; if (C().ovr(S) < 71) l.push(`geral 71 (você tem ${C().ovr(S)})`); if (S.r.fama < 22) l.push(`fama 22 (você tem ${Math.floor(S.r.fama)})`); if (S.out > 0) l.push('estar em condições de jogo'); return l; };
+  /* a lista olha geral e momento juntos: quem está voando entra com até 2 pontos a menos, quem está mal precisa de até 5 a mais.
+     Atacante em jejum longo, defensor vazado e quem não joga no clube ficam fora, a não ser que sejam fora de série */
+  const falta = (S, g = 71, fm = 22, dm = 0) => {
+    const l = [], K = MK(), f = K.fase(S), o = C().ovr(S), M = K.momento(S), pede = Math.round(g - (f > 0 ? Math.min(2, f * .7) : Math.max(-5, f * 1.4))), craque = o >= 88;
+    if (o < pede) l.push(`geral ${pede} no seu momento atual (você tem ${o})`); if (S.r.fama < fm) l.push(`fama ${fm} (você tem ${Math.floor(S.r.fama)})`);
+    if (M.n >= 5 && !craque) { if (M.atk && M.jejum >= 6) l.push(`voltar a marcar (${M.jejum} jogos sem gol)`); else if (M.def && M.gc >= 2.2) l.push(`uma defesa mais firme (${M.gc.toFixed(1).replace('.', ',')} gols sofridos por jogo)`); else if (M.nota < 6.2) l.push(`notas melhores (média ${M.nota.toFixed(1).replace('.', ',')} nos últimos jogos)`); }
+    if (S.results.length >= 6 && S.results.slice(-6).filter(x => x.n !== null).length < 3) l.push('jogar mais no seu clube'); if (S.out > dm) l.push('estar em condições de jogo'); return l;
+  };
   /* chamada a cada semana: abre a data FIFA ou resolve sem você. Devolve os avisos */
   function dataFifa(S) {
     const n = []; if (S.dt || S.year % 4 === 2) return n; if (!S.eli || S.eli.copa <= S.year) ciclo(S); const e = S.eli, c = S.year - (e.copa - 3), ate = c * 6 + 2 * DATAS.filter(w => w <= S.week).length; if (e.r >= ate) return n;
-    if (!falta(S).length) { S.dt = { ate }; S.mem.selJogos = S.mem.selJogos || 0; if (!S.done.primeiraSel) { S.fila = S.fila || []; if (!S.fila.includes('primeiraSel')) S.fila.push('primeiraSel'); } n.push('Data FIFA: você está na lista do Brasil para as Eliminatórias'); }
-    else { while (e.r < ate) joga(S); if (S.r.fama >= 15) n.push(`Data FIFA sem você: o Brasil está em ${lugar(S)}º nas Eliminatórias`); fechaEli(S, n); } return n;
+    const falta0 = falta(S); if (!falta0.length) { S.dt = { ate }; S.mem.selJogos = S.mem.selJogos || 0; if (!S.done.primeiraSel) { S.fila = S.fila || []; if (!S.fila.includes('primeiraSel')) S.fila.push('primeiraSel'); } n.push('Data FIFA: você está na lista do Brasil para as Eliminatórias'); }
+    else { while (e.r < ate) joga(S); if (S.r.fama >= 15) n.push(`Data FIFA sem você. Faltou ${falta0[0] || 'convencer a comissão'}. O Brasil está em ${lugar(S)}º nas Eliminatórias`); fechaEli(S, n); } return n;
   }
   function fechaEli(S, n) { const e = S.eli; if (e.r < 18 || e.vaga !== undefined) return; const p = lugar(S); e.vaga = p <= 6 || (p === 7 && Math.random() < .65); n.push(p <= 6 ? `Brasil classificado para a Copa de ${e.copa} em ${p}º lugar` : p === 7 ? `Brasil em 7º: ${e.vaga ? 'a vaga na Copa veio na repescagem' : 'derrota na repescagem, e o Brasil está fora da Copa'}` : `Brasil em ${p}º: fora da Copa de ${e.copa}`); }
   function jogoEli(S, BR) { const e = S.eli, [a, b] = rodada(e, e.r).find(g => g.includes('Brasil')), casa = a === 'Brasil', o = D.NAC.find(n => n.nome === (casa ? b : a)); return { k: 'W', elim: 1, grupo: true, comp: ELI, fase: `${e.r + 1}ª rodada de 18`, home: casa, opp: { id: 'N', ...o }, my: BR, big: true }; }

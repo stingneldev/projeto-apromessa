@@ -8,6 +8,9 @@ const Elenco = (() => {
   const altura = (c, k, i, nome, pos) => { const v = (AL[k] || '').charCodeAt(i); if (v > 47) return v + 102; let h = 7; for (const q of nome) h = (h * 31 + q.charCodeAt(0)) % 9973; const F = (typeof Engine !== 'undefined' ? Engine : require('./engine.js')).FORMAS[D.forma(c)]; return (MED[pos || F && F[i] && F[i].r] || 180) + h % 9 - 4; };
   const metros = v => (v / 100).toFixed(2).replace('.', ',') + ' m';
   const chave = c => !c ? '' : (c.conf || (c.id === 'N' && !c.lg) ? '#' : '') + c.nome, feito = new Map(), panos = new Map();
+  /* transferências feitas na carreira: os dois trocam de vaga, cada um com o seu rosto e a sua altura */
+  let feitas = null; function trocas(S) { const l = S.trocas || null; if (l === feitas) return; feitas = l; feito.clear(); for (const [a, i, b, j] of l || []) { const p = de(Career_(S, a))[i], q = de(Career_(S, b))[j]; if (!p || !q) continue; for (const k of ['nome', 'look', 'alt']) { const t = p[k]; p[k] = q[k]; q[k] = t; } } }
+  const Career_ = (S, id) => (S.clubs || []).find(c => c.id === id);
   /* onze titulares, na ordem das vagas da formação, e depois o banco */
   function de(c) {
     const k = chave(c); if (!T.E[k]) return []; let l = feito.get(k);
@@ -38,6 +41,6 @@ const Elenco = (() => {
   function escolhe(S, m, a, b, mudou) { const c = chave(m.my), u = S.unis && S.unis.c === c ? S.unis : { c }; Object.assign(u, { k: jogo(S, m), a, b }); if (mudou && m.home !== false) u.casa = a; S.unis = u; }
   /* figurantes das cenas: o companheiro de verdade, com a camisa de verdade (nunca falam) */
   const colega = (S, n) => { const c = S.wc ? { nome: 'Brasil', conf: 'S' } : S.clubs && Career.club(S); if (!c) return {}; const l = de(c), r = ref(c), q = l.length > 10 && l[1 + n % 10]; return { ...(q && q.look ? q.look : {}), ...(q && q.num && q.num !== S.num ? { num: q.num } : {}), ...(r ? { uni: r } : {}) }; };
-  return { MED, metros, dif, kits, escolhe, colega, de, escala, goleador, uni, ref, par, PELE, COR, tem: c => !!T.E[chave(c)] };
+  return { MED, metros, dif, kits, escolhe, colega, de, escala, goleador, trocas, uni, ref, par, PELE, COR, tem: c => !!T.E[chave(c)] };
 })();
 if (typeof module !== 'undefined') module.exports = Elenco;

@@ -13,7 +13,7 @@ const Desfecho = (() => {
   /* duelos: Nando, o amigo no outro time e os desafios que a história marca. v venceu, e empatou, p perdeu */
   function duelo(S, m, res, f, dz) {
     if (!(res.min > 0)) return null; const dif = res.score[0] - res.score[1];
-    if (f.duelo) { const { q, a, b } = f.duelo, z = dz && /^(nando|rv)/.test(dz.id) ? dz : null; return { t: 'nando', q, forte: 1, topo: 'Duelo com Nando Farias', h: q === 'v' ? 'Você venceu' : q === 'p' ? 'Nando venceu' : 'Duelo empatado', s: `${a} a ${b} no duelo`, fala: q === 'e' ? 'Nenhum dos dois baixou os olhos. Fica para a próxima.' : z ? z.ok ? z.sim : z.nao : q === 'v' ? 'Nando tirou a camisa e estendeu para você.' : 'Nando passou reto. Nem olhou para trás.' }; }
+    if (f.duelo) { const { q, a, b } = f.duelo, z = dz && /^(nando|rv)/.test(dz.id) ? dz : null; return { t: 'nando', q, forte: 1, topo: 'Duelo com ' + Career.nomeRival(S, 1), h: q === 'v' ? 'Você venceu' : q === 'p' ? Career.nomeRival(S) + ' venceu' : 'Duelo empatado', s: `${a} a ${b} no duelo`, fala: q === 'e' ? 'Nenhum dos dois baixou os olhos. Fica para a próxima.' : z ? z.ok ? z.sim : z.nao : q === 'v' ? Career.nomeRival(S) + ' veio até você e estendeu a mão.' : Career.nomeRival(S) + ' passou reto. Nem olhou para trás.' }; }
     if (dz) { const id = dz.id.replace(/\d+$/, ''), q = dz.ok ? 'v' : dif ? 'p' : 'e'; return { t: 'desafio', id: DES[id] ? id : 'grande', q, forte: 1, topo: dz.de, h: dz.ok ? 'Desafio cumprido' : 'Desafio perdido', s: dz.t, fala: dz.ok ? dz.sim : dz.nao }; }
     if (m.k !== 'W' && S.rafa && m.opp.id === S.rafa.club) { const q = dif > 0 || (!dif && f.pass) ? 'v' : dif < 0 || (f.pens !== null && f.pens !== undefined) ? 'p' : 'e'; return { t: 'desafio', id: 'amigo', q, topo: `Você contra ${S.amigo}`, h: q === 'v' ? 'Você venceu' : q === 'p' ? `${S.amigo} venceu` : 'Tudo igual', s: 'Um de cada lado, como na rua', fala: { v: `${S.amigo} riu primeiro e abraçou depois.`, p: `${S.amigo} não comemorou perto de você.`, e: 'O abraço durou mais do que a discussão sobre quem jogou melhor.' }[q] }; }
     return null;
@@ -36,11 +36,55 @@ const Desfecho = (() => {
     const tx = new THREE.CanvasTexture(c); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; return new THREE.Mesh(new THREE.PlaneGeometry(.68, .63), new THREE.MeshLambertMaterial({ map: tx, alphaTest: .5, side: THREE.DoubleSide }));
   }
   const grande = d => GRANDE.includes(d.t);
+  /* segundas versões: quando a situação volta, a encenação é outra. f escolhe a câmera: 0 de frente, 1 rente à grama, 2 de cima, 3 de longe para o rosto */
+  const VAR = {
+    vitoria: [
+      { m: 'festa', a: .9, gr: .8, f: 1, eu: ['correr', 'aviao', 'riso'], g: [[0, -1.7, 1, .2, 'correr', 'comemora'], [0, 1.6, .8, -.2, 'correr', 'bracosCeu'], [0, 2.9, .2, -.3, 'comemora', 'socoAr']] },
+      { m: 'casa', a: .5, f: 3, cx: -1, eu: ['cansado', 'dedoCeu', 'feliz'], g: [[0, -.95, 1.9, .9, 'maoOmbro', 'aplaude'], [0, 2.3, .6, -.4, 'cansado', 'aplaude'], [1, -3.2, -.6, .4, 'cintura', 'derrotado']] },
+      { m: 'festa', a: 1, gr: 1, f: 2, eu: ['abertos', 'escudo', 'riso'], g: [[0, -1.5, 1.4, .8, 'abraco', 'aplaude'], [0, 1.5, 1.4, -.8, 'abraco', 'aplaude'], [0, -2.6, .7, .5, 'comemora', 'danca'], [0, 2.6, .7, -.5, 'comemora', 'danca'], [0, .3, .2, 0, 'bracosCeu', 'comemora']] },
+      { m: 'epica', a: .8, costas: 1, f: 0, cx: -1, eu: ['bracosCeu', 'aplaude', 'feliz'], g: [[0, -1.6, 2.6, PI, 'bracosCeu', 'aplaude'], [0, 1.7, 2.7, PI, 'comemora', 'aplaude'], [0, 3, 2.2, PI, 'aplaude', 'bracosCeu']] },
+      { m: 'festa', a: .7, gr: .6, f: 1, cx: -1, eu: ['danca', 'danca', 'riso'], g: [[0, -1.3, 1.6, .5, 'danca', 'danca'], [0, 1.3, 1.6, -.5, 'aplaude', 'danca'], [1, 3.6, -1, -.4, 'cabecaMaos', 'andar', 1]] },
+      { m: 'casa', a: .4, f: 3, eu: ['limpaSuor', 'silencio', 'serio'], g: [[1, 1.6, .9, PI - .3, 'andar', 'andar', .9], [1, 2.7, .4, PI - .2, 'andar', 'andar', .9], [0, -2.1, .8, .5, 'cruzados', 'aplaude']] }],
+    empate: [
+      { m: 'tensa', a: .2, f: 3, cx: -1, eu: ['reclama', 'cintura', 'serio'], g: [[0, -1.7, 1.2, .6, 'cintura', 'reclama'], [1, 2, .9, -.6, 'reclama', 'cintura']] },
+      { m: 'vestiario', a: .25, f: 1, eu: ['cansado', 'limpaSuor', 'serio'], g: [[0, -1.9, 1.1, .3, 'ajoelhado', 'cansado'], [1, 1.9, 1.2, -.3, 'ajoelhado', 'cansado'], [1, 3.2, .1, -.2, 'cansado', 'cintura']] },
+      { m: 'vestiario', a: .4, f: 2, costas: 1, eu: ['aplaude', 'aplaude', 'serio'], g: [[0, -1.7, 2.7, PI, 'aplaude', 'cintura'], [0, 1.8, 2.8, PI, 'cintura', 'aplaude']] }],
+    derrota: [
+      { m: 'triste', a: .05, f: 3, eu: ['cabecaMaos', 'cintura', 'triste'], g: [[0, -.95, 2, 1, 'maoOmbro', 'maoOmbro'], [1, 2.6, -1.4, PI, 'comemora', 'abraco']] },
+      { m: 'triste', a: .1, f: 2, cx: -1, eu: ['andar', 'andar', 'triste'], fila: 1, g: [[0, -1.4, 1.7, 0, 'andar', 'andar'], [0, 1.5, 1.4, 0, 'andar', 'andar'], [0, .2, .3, 0, 'andar', 'andar']] },
+      { m: 'triste', a: .6, vaia: 1, costas: 1, f: 0, eu: ['parado', 'aplaude', 'triste'], g: [[0, -1.8, 2.8, PI, 'derrotado', 'aplaude'], [0, 2, 2.6, PI, 'cintura', 'derrotado']] },
+      { m: 'tensa', a: 0, f: 1, eu: ['ajoelhado', 'firme', 'serio'], g: [[0, 1, 1.9, -1, 'orienta', 'maoOmbro'], [0, -2.4, .9, .5, 'lamenta', 'aplaude']] }],
+    titulo: [
+      { m: 'final', a: 1, gr: 1, f: 1, taca: 1, papel: 1, eu: ['joelhos', 'bracosCeu', 'choro'], g: [[0, -1.6, 1.2, .5, 'comemora', 'abraco'], [0, 2.3, 1, -.5, 'bracosCeu', 'danca'], [0, -2.8, .5, .4, 'socoAr', 'comemora'], [0, 3.3, .3, -.4, 'danca', 'bracosCeu'], [0, .1, .2, 0, 'comemora', 'comemora']] },
+      { m: 'final', a: 1, gr: 1, f: 2, cx: -1, taca: 1, papel: 1, costas: 1, eu: ['abertos', 'dedoCeu', 'riso'], g: [[0, -1.5, 2.7, PI, 'bracosCeu', 'danca'], [0, 2.4, 2.8, PI, 'comemora', 'abraco'], [0, -2.8, 2.4, PI, 'danca', 'bracosCeu'], [0, 3.5, 2.5, PI, 'bracosCeu', 'comemora']] }],
+    vice: [{ m: 'triste', a: .1, f: 3, eu: ['parado', 'aplaude', 'triste'], g: [[0, -1.6, 1.2, .5, 'cabecaMaos', 'aplaude'], [0, 1.7, 1.1, -.4, 'derrotado', 'cintura'], [1, -.8, -4, PI, 'comemora', 'bracosCeu'], [1, .8, -4.2, PI, 'bracosCeu', 'comemora']] }],
+    passa: [
+      { m: 'festa', a: 1, gr: 1, f: 1, cx: -1, eu: ['correr', 'joelhos', 'riso'], g: [[0, -1.5, 1.2, .3, 'correr', 'abraco'], [0, 1.6, 1.1, -.3, 'correr', 'comemora'], [0, 2.8, .4, -.3, 'bracosCeu', 'danca']] },
+      { m: 'epica', a: .9, gr: .8, f: 3, eu: ['ajoelhado', 'dedoCeu', 'choro'], g: [[0, .95, 2, -1, 'maoOmbro', 'abraco'], [0, -1.8, 1.1, .5, 'comemora', 'aplaude'], [1, -3.4, -.5, .5, 'derrotado', 'derrotado']] },
+      { m: 'festa', a: 1, gr: .9, f: 2, costas: 1, eu: ['bracosCeu', 'danca', 'riso'], g: [[0, -1.5, 2.6, PI, 'danca', 'danca'], [0, 1.6, 2.6, PI, 'danca', 'danca'], [0, 2.9, 2.2, PI, 'comemora', 'danca']] },
+      { m: 'epica', a: .8, gr: .7, f: 0, cx: -1, eu: ['socoAr', 'escudo', 'feliz'], g: [[0, -1.6, 1.5, .7, 'socoAr', 'aplaude'], [0, 1.7, 1.4, -.7, 'abertos', 'aplaude']] }],
+    cai: [
+      { m: 'triste', a: .05, f: 1, eu: ['derrotado', 'cabecaMaos', 'triste'], g: [[0, -1.8, 1.1, .4, 'ajoelhado', 'cabecaMaos'], [0, 2, .9, -.4, 'lamenta', 'derrotado'], [1, .3, -4, PI, 'comemora', 'abraco']] },
+      { m: 'triste', a: .3, f: 2, costas: 1, eu: ['cintura', 'aplaude', 'triste'], g: [[0, -1.7, 2.7, PI, 'derrotado', 'aplaude'], [0, 1.8, 2.8, PI, 'cabecaMaos', 'aplaude']] }],
+    acesso: [{ m: 'final', a: 1, gr: 1, f: 2, papel: 1, eu: ['bracosCeu', 'joelhos', 'riso'], g: [[0, -1.5, 1.3, .6, 'abraco', 'danca'], [0, 1.6, 1.3, -.6, 'comemora', 'abraco'], [0, -2.8, .6, .4, 'danca', 'bracosCeu'], [0, 2.9, .5, -.4, 'bracosCeu', 'danca']] }],
+    queda: [{ m: 'triste', a: .4, vaia: 1, f: 3, eu: ['parado', 'cabecaMaos', 'choro'], g: [[0, -1.7, 1.3, .3, 'ajoelhado', 'ajoelhado'], [0, 1.8, 1, -.3, 'derrotado', 'cabecaMaos'], [0, 3, .2, -.2, 'cabecaMaos', 'derrotado']] }],
+    vaga: [{ m: 'festa', a: 1, gr: .8, f: 0, eu: ['abertos', 'comemora', 'riso'], g: [[0, -1.5, 1.5, .7, 'comemora', 'danca'], [0, 1.5, 1.5, -.7, 'socoAr', 'abraco'], [0, 2.7, .7, -.4, 'danca', 'comemora']] }],
+    salvou: [{ m: 'epica', a: .9, gr: .8, f: 1, cx: -1, eu: ['ajoelhado', 'bracosCeu', 'choro'], g: [[0, .95, 1.9, -1, 'maoOmbro', 'abraco'], [0, -1.9, 1, .5, 'joelhos', 'comemora'], [0, 2.7, .5, -.4, 'cansado', 'bracosCeu']] }],
+    'nando-v': [
+      { m: 'epica', a: .6, f: 3, eu: ['firme', 'cintura', 'feliz'], quem: ['rival', 1.1, 1.6, PI - .4, 'andar', 'aplaude', 2.6] },
+      { m: 'casa', a: .3, f: 1, lado: 1, eu: ['maoDada', 'maoDada', 'feliz'], quem: ['rival', .47, 2, -PI / 2, 'maoDada', 'maoDada'] }],
+    'nando-e': [{ m: 'tensa', a: .2, f: 1, cx: -1, eu: ['cansado', 'cintura', 'serio'], quem: ['rival', 1.05, 1.9, -.5, 'cansado', 'cruzados'] }],
+    'nando-p': [{ m: 'triste', a: .1, f: 3, eu: ['ajoelhado', 'derrotado', 'serio'], quem: ['rival', .8, 1.9, -1.1, 'maoOmbro', 'maoOmbro'] }]
+  };
+  /* cada encenação passa uma vez na carreira. As de jogo comum também esperam três partidas entre uma e outra */
+  const chave = d => d.t === 'nando' ? 'nando-' + d.q : d.t === 'desafio' ? d.id + '-' + d.q : d.t, vezes = (S, k) => (S.cenas || {})[k] || 0;
+  function versao(S, d) { const k = chave(d), n = vezes(S, k), L = (VAR[k] || []).length; return n <= L ? n : d.t === 'titulo' ? 1 + (n - 1) % L : -1; } /* taça nunca passa em branco */
+  const inedita = (S, d) => versao(S, d) >= 0 && (grande(d) || !!d.q || S.results.length - ((S.cenas || {}).ult ?? -9) >= 3);
   /* a escolha "Abertura e fim de jogo" das opções também vale aqui; quem não entrou em campo só vê as cenas grandes */
   const passa = (d, res) => { const c = Match.cfg.intro; return c !== 'nunca' && (grande(d) || d.forte || (c !== 'grandes' && res.min > 0)); };
 
   async function play(app, S, m, res, d, fim) {
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !Estudio.inicia()) return fim();
+    const vs = inedita(S, d) ? versao(S, d) : -1; if (vs < 0 || matchMedia('(prefers-reduced-motion:reduce)').matches || !Estudio.inicia()) return fim(); S.cenas = S.cenas || {}; S.cenas[chave(d)] = vezes(S, chave(d)) + 1; if (!d.q && !grande(d)) S.cenas.ult = S.results.length;
     const X = { morto: false, pula: false }, gr = grande(d), e = Estadios.de(S, m), T = Plantel.times(S, m), PQ = Placar.de(S, m), par = Elenco.kits(S, m), cs = T.map((q, t) => par ? [Elenco.uni(par[t]).c[Elenco.uni(par[t]).f], Elenco.uni(par[t]).n] : [q.c.c1, q.c.c2]), fora = m.home === false, cores = fora ? [...cs[1], ...cs[0]] : [...cs[0], ...cs[1]], op = { est: e, dia: !gr && (S.week || 0) % 3 === 1, cores };
     app.innerHTML = `<div class="part abert desf d-${d.t}${gr ? ' epica' : ''} f-${PQ.f}" style="${Placar.vars(PQ)}"><div class="quadro"></div><i class="tarja a"></i><i class="tarja b"></i><div class="ab-t" aria-live="polite"></div><div class="veu on"></div>${Som.volume('mini ab-v')}<button class="ab-p">Pular</button></div>`;
     const el = app.firstChild, $ = q => el.querySelector(q), veu = $('.veu'), K = Acoes.palco(X, { S, cores: [...cs[0], ...cs[1]], legenda: () => 0, txt: '' }), dorme = s => new Promise(r => setTimeout(r, X.pula ? 0 : s)), txt = h => { const q = $('.ab-t'); q.classList.remove('on'); if (!h) return; q.innerHTML = h; void q.offsetWidth; q.classList.add('on'); };
@@ -75,14 +119,18 @@ const Desfecho = (() => {
         r2.root.rotation.y = 2.9; r2.faz('andar'); cara(e2, 'feliz'); e2.root.rotation.y = .15; const q0 = V(0, 0, 0); K.sempre(() => { const p = mao(e2); c2.position.set(p.x, p.y, p.z + .06); c2.rotation.y = .1; q0.copy(mao(r2)); c1.position.copy(q0); c1.rotation.y = r2.root.rotation.y; });
         await K.corta({ de: lado(e2)(.7, 1.2, 3), ate: lado(e2)(.35, 1.25, 2.6), alvo: () => V(e2.root.position.x + .1, 1.05, 2), fov: 38 }, 3.4, (t, dt) => K.anda0(r2, .85, dt));
       },
-      async desafio() {
-        const s = DES[d.id][d.q], [p1, p2, ex] = s.eu, cx = d.id.length % 2 ? 1 : -1, tras = s.costas ? PI : 0; Som.musica(s.m); await K.set('estadio', op); const x0 = s.quem ? -.55 : 0, e = await eu(x0, 2.2, tras || (s.lado ? PI / 2 : s.quem ? .5 : 0), p1, ex), l = []; if (s.lado) e.root.position.z = 2; if (p1 === 'andar' && s.quem) e.root.position.x -= 1.2, e.root.rotation.y = PI / 2 - .1;
+      async desafio(s = DES[d.id] && DES[d.id][d.q], placa = legenda) {
+        const [p1, p2, ex] = s.eu, cx = s.cx || (d.id && d.id.length % 2 ? 1 : -1), tras = s.costas ? PI : 0, ruim = s.m === 'triste'; Som.musica(s.m); await K.set('estadio', s.taca ? { ...op, dia: false } : op); if (s.taca) { Estudio.coluna(K.g, .95, 2, .8, '#c79a35'); Estudio.trofeu(K.g, d.taca || m.comp, .95, .825, 2, .62); } if (s.papel) K.sempre(Abertura.festa.papel(K, cs[0], M ? 130 : 320, 11, 7, 9)); const x0 = s.quem ? -.55 : 0, e = await eu(x0, 2.2, tras || (s.lado ? PI / 2 : s.quem ? .5 : 0), p1, ex), l = []; if (s.lado) e.root.position.z = 2; if (p1 === 'andar' && s.quem) e.root.position.x -= 1.2, e.root.rotation.y = PI / 2 - .1;
         const v = s.quem, w = v ? v[0] === 'tec' ? await K.quem(K.tec, v[1], v[2], v[3], v[4]) : await conhecido(v[0], v[1], v[2], v[3], v[4]) : null; /* no abraço, cada cabeça passa por um lado; nunca de frente uma para a outra */ const zz = v ? v[2] : 0, lado2 = p => { const a = p === 'abraco'; const m = p === 'maoDada' ? .28 : 0; e.root.rotation.y = PI / 2 - m; if (w) w.root.rotation.y = -PI / 2 + m; e.root.position.z = zz + (a ? .2 : 0); if (w) w.root.position.z = zz - (a ? .2 : 0); if (a) { e.root.position.x = -.36; if (w) w.root.position.x = .36; } }; if (s.lado) { e.root.position.x = -v[1] + (v[4] === 'maoDada' ? 0 : .1); lado2(v[4]); }
         for (const [i, a] of (s.g || []).entries()) { const j = T[a[0]].xi[outros[a[0]][(i * 4 + 2) % 9 % outros[a[0]].length]]; if (j) { const g = await K.leve(roupa(j, a[0]), a[1], a[2], a[3], a[4]); g.d2 = a; l.push(g); } }
-        K.agita(s.a); Som.torcida(.02 + s.a * .1); if (s.gr) K.grita(s.gr); if (s.vaia && !X.pula) Som.reage('vaia'); abre(); txt(legenda); const passo = (t, dt) => { if (p1 === 'andar' && v && e.root.position.x < x0) K.anda0(e, .9, dt); else if (s.fila) [e, ...l].forEach(g => K.anda0(g, .6, dt)); for (const g of l) if (g.d2[6]) K.anda0(g, g.d2[6], dt); };
-        await K.corta(tras ? { de: [cx * 1.6, 1.5, 6.6], ate: [cx * .7, 1.9, 5.8], alvo: [0, 2, -2], fov: 42 } : { de: [cx * 2.4, 1.3, 7], ate: [cx * 1.1, 1.4, 6], alvo: [v ? .1 : 0, 1.2, 1.8], fov: 38 }, 3.2, passo);
-        e.faz(p2); if (!s.lado && !tras) e.root.rotation.y = v ? .45 : 0; if (tras) e.root.rotation.y = d.q === 'v' ? 2.5 : .5; if (w) { w.faz(v[5]); const d2 = { abraco: .36, maoDada: .47, aperto: .47, maoOmbro: .42 }[v[5]]; if (s.lado) lado2(v[5]); if (d2) { if (s.lado) e.root.position.x = -d2; w.root.position.x = d2; } if (v[6]) w.root.rotation.y = v[6]; } l.forEach(g => g.faz(g.d2[5])); if (s.gr) K.grita(s.gr * .7);
-        const z = e.root.position.z; await K.corta({ de: () => V(e.root.position.x - cx * .9 + (v ? .5 : 0), 1.25, z + 3.3), ate: () => V(e.root.position.x - cx * .3 + (v ? .5 : 0), 1.35, z + 2.7), alvo: () => V(e.root.position.x + (v ? .5 : 0), 1.25, z), fov: 36, lento: d.q === 'p' ? .7 : 1, mao: s.gr ? .006 : 0 }, 3.3, (t, dt) => { for (const g of l) if (g.d2[6]) K.anda0(g, g.d2[6], dt); if (w && v[6]) K.anda0(w, .8, dt); });
+        K.agita(s.a); Som.torcida(.02 + s.a * .1); if (s.gr) K.grita(s.gr); if (s.vaia && !X.pula) Som.reage('vaia'); abre(); txt(placa); const passo = (t, dt) => { if (p1 === 'andar' && v && e.root.position.x < x0) K.anda0(e, .9, dt); else if (s.fila) [e, ...l].forEach(g => K.anda0(g, .6, dt)); for (const g of l) if (g.d2[6]) K.anda0(g, g.d2[6], dt); };
+        await K.corta([
+          tras ? { de: [cx * 1.6, 1.5, 6.6], ate: [cx * .7, 1.9, 5.8], alvo: [0, 2, -2], fov: 42 } : { de: [cx * 2.4, 1.3, 7], ate: [cx * 1.1, 1.4, 6], alvo: [v ? .1 : 0, 1.2, 1.8], fov: 38 },
+          { de: [cx * 1.9, .35, 6.2], ate: [cx * .6, .5, 5.2], alvo: [v ? .1 : 0, 1.3, 1.6], fov: 42 },
+          tras ? { de: [cx * 3.4, 5.2, 10.5], ate: [cx * 1.2, 2.6, 7.2], alvo: [0, 1.8, -2], fov: 40 } : { de: [cx * 4, 5.4, 9.6], ate: [cx * 1.4, 2.2, 6.6], alvo: [0, 1.1, 1.4], fov: 38 },
+          { de: [cx * 5.4, 1.5, 5.4], ate: [cx * 3.2, 1.4, 5.6], alvo: [v ? .2 : 0, 1.2, 1.8], fov: 34 }][s.f || 0], 3.2, passo);
+        e.faz(p2); if (!s.lado && !tras) e.root.rotation.y = v ? .45 : 0; if (tras) e.root.rotation.y = d.q === 'v' ? 2.5 : .5; if (placa === cartao) txt(''); if (w) { w.faz(v[5]); const d2 = { abraco: .36, maoDada: .47, aperto: .47, maoOmbro: .42 }[v[5]]; if (s.lado) lado2(v[5]); if (d2) { if (s.lado) e.root.position.x = -d2; w.root.position.x = d2; } if (v[6]) w.root.rotation.y = v[6]; } l.forEach(g => g.faz(g.d2[5])); if (s.gr) K.grita(s.gr * .7);
+        const z = e.root.position.z; await K.corta({ de: () => V(e.root.position.x - cx * .9 + (v ? .5 : 0), 1.25, z + 3.3), ate: () => V(e.root.position.x - cx * .3 + (v ? .5 : 0), 1.35, z + 2.7), alvo: () => V(e.root.position.x + (v ? .5 : 0), 1.25, z), fov: 36, lento: ruim ? .7 : 1, mao: s.gr ? .006 : 0 }, 3.3, (t, dt) => { for (const g of l) if (g.d2[6]) K.anda0(g, g.d2[6], dt); if (w && v[6]) K.anda0(w, .8, dt); });
       },
       async vitoria() {
         Som.musica('festa'); await K.set('estadio', op); const e = await eu(0, 2, PI + .15, 'aplaude', 'feliz'), l = await gente(0, 5, i => [[-1.5, 1.7, PI], [1.4, 1.8, PI], [-2.9, 2.2, PI + .1], [2.9, 2.3, PI - .1], [4.2, 2, PI]][i], 'aplaude'); K.agita(.9); K.grita(.7); Som.torcida(.12); abre(); txt(faixa);
@@ -135,8 +183,8 @@ const Desfecho = (() => {
       }
     };
     if (d.q) { /* sobe o quadro para a legenda não tapar os dois */ const r = el.clientWidth / el.clientHeight; Estudio.cam.view = { enabled: true, fullWidth: 1, fullHeight: 1, offsetX: 0, offsetY: r < 1.1 ? .15 : r < 1.5 ? .09 : .05, width: 1, height: 1 }; Estudio.cam.updateProjectionMatrix(); }
-    try { await cena[d.t](); await fecha(); } catch (x) { if (!X.morto) console.error(x); }
+    try { const vv = VAR[chave(d)]; await (vs > 0 && vv ? cena.desafio(vv[vs - 1], d.q ? legenda : gr ? cartao : faixa) : cena[d.t]()); await fecha(); } catch (x) { if (!X.morto) console.error(x); }
     if (!el.isConnected) return sai(); sai(); fim();
   }
-  return { play, tipo, duelo, grande, passa };
+  return { play, tipo, duelo, grande, passa, inedita, VAR };
 })();

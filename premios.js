@@ -10,7 +10,7 @@ const Premios = (() => {
   /* os titulares de um clube, já com você, o amigo e o rival nos lugares que ocupam de verdade */
   function onze(S, c, eu) {
     const l = EL().de(c); if (l.length < 11) return []; const F = EG().FORMAS[D().forma(c)], meu = eu && c.id === S.clubId ? EG().vagaDe(S.pos, F).k : -1, o = F.map((s, i) => ({ n: l[i].nome, id: c.id, pos: vaga(s) })).filter((x, i) => i !== meu), nove = q => { const i = o.findIndex(x => x.pos === 'ATA' && !x.am && !x.rv); if (i >= 0) o[i] = { ...o[i], ...q }; };
-    if (c.id === S.rafa.club) nove({ n: S.amigo, am: 1 }); if (S.rival && !S.rival.time && S.rival.club === c.id) nove({ n: 'Nando Farias', rv: 1 }); return o;
+    if (c.id === S.rafa.club) nove({ n: S.amigo, am: 1 }); if (S.rival && !S.rival.time && !S.rival.fim && !(S.rival.q && !S.rival.visto) && S.rival.club === c.id) nove({ n: (typeof Rivais !== 'undefined' ? Rivais : require('./rivais.js')).de(S).n, rv: 1 }); return o;
   }
   const media = l => l.reduce((a, x) => a + x, 0) / (l.length || 1), meus = (S, comp) => { const l = S.results.filter(r => r.c === comp && r.n != null); return { j: l.length, g: l.reduce((a, r) => a + r.g, 0), a: l.reduce((a, r) => a + r.a, 0), nota: media(l.map(r => r.n)) }; };
   const eu = (S, m, v) => ({ n: S.nome, me: 1, id: S.clubId, pos: grupo(S.pos), p: S.pos, j: m.j, g: m.g, a: m.a, nota: +m.nota.toFixed(2), v });

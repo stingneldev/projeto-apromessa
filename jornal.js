@@ -10,7 +10,7 @@ const Jornal = (() => {
   function noticias(S) {
     const k = M.chave(S); if (visto !== k) { visto = k; lendo = -1; } const N = M.noticias(S);
     if (lendo >= 0 && N[lendo]) { const x = N[lendo], v = M.VEI[x.v]; return `<div class="wrap jornal"><p class="jv"><button id="jvolta" data-volta>Voltar às notícias</button></p><article class="mat ve-${v.cls}"><header>${marca(x.v)}<small>${esc(v.s)}</small></header><h1>${esc(x.h)}</h1>${foto(S, x)}${x.t.map(p => `<p>${esc(p)}</p>`).join('')}${tab(x)}${rank(x)}</article></div>`; }
-    return `<div class="wrap jornal"><div class="banca">${N.map((x, i) => `<article class="nt ve-${M.VEI[x.v].cls} ${i === 0 ? 'capa1' : ''} ${x.tab || x.rank ? 'alta' : ''}"><header>${marca(x.v)}</header>${i === 0 || x.v === 'placa' || x.campo ? foto(S, x) : ''}<h2><button data-n="${i}">${esc(x.h)}</button></h2>${x.t.slice(0, x.rank || x.campo ? 1 : x.prox ? 3 : i ? 2 : 3).map(p => `<p>${esc(p)}</p>`).join('')}${x.tab ? tab({ tab: x.tab.slice(0, x.t.length ? 3 : 9) }) : ''}${x.rank ? rank({ rank: x.rank.slice(0, 4) }) : ''}</article>`).join('')}</div></div>`;
+    return `<div class="wrap jornal">${S.wc ? '' : Rumor.central(S, esc)}<div class="banca">${N.map((x, i) => `<article class="nt ve-${M.VEI[x.v].cls} ${i === 0 ? 'capa1' : ''} ${x.tab || x.rank ? 'alta' : ''}"><header>${marca(x.v)}</header>${i === 0 || x.v === 'placa' || x.campo ? foto(S, x) : ''}<h2><button data-n="${i}">${esc(x.h)}</button></h2>${x.t.slice(0, x.rank || x.campo ? 1 : x.prox ? 3 : i ? 2 : 3).map(p => `<p>${esc(p)}</p>`).join('')}${x.tab ? tab({ tab: x.tab.slice(0, x.t.length ? 3 : 9) }) : ''}${x.rank ? rank({ rank: x.rank.slice(0, 4) }) : ''}</article>`).join('')}</div></div>`;
   }
   const mil = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} mi` : n >= 1e4 ? `${Math.round(n / 1e3)} mil` : M.num(n);
   const selo = '<svg class="verif" viewBox="0 0 14 14" role="img" aria-label="verificado"><path d="M2 2h10v10H2z" fill="#6fb7e8"/><path d="M4 7l2 2 4-4" fill="none" stroke="#0c1013" stroke-width="1.800"/></svg>';
@@ -23,9 +23,10 @@ const Jornal = (() => {
     return `<div class="wrap rede"><section class="feed"><h2 class="lgr">Arquiba</h2>${eu}${P.map(p => post(S, p, l)).join('')}</section><aside><div class="perf"><div class="av">${A.who('eu', S)}</div><div><b>${esc(S.apelido)}</b><p class="mut nums">${mil(M.seguidores(S))} seguidores</p></div></div><section class="sec"><h3>Assuntos do momento</h3><ul class="lista">${alta.map(([t, n]) => `<li><b>${esc(t)}</b><span class="mut nums">${mil(n * 1400 + S.r.fama * 220 | 0)} posts</span></li>`).join('')}</ul></section></aside></div>`;
   }
   /* liga os botões; refaz(foco) redesenha a aba e devolve o foco */
-  function liga(app, S, aba, refaz, salva) {
+  function liga(app, S, aba, refaz, salva, avisa = () => {}) {
     const on = (q, f) => app.querySelectorAll(q).forEach(b => b.onclick = () => f(b));
     if (aba === 'noticias') { on('[data-n]', b => { lendo = +b.dataset.n; refaz('#jvolta'); scrollTo(0, 0); }); on('#jvolta', () => { const i = lendo; lendo = -1; refaz(`[data-n="${i}"]`); }); }
+    if (aba === 'noticias') on('[data-rr]', b => { const [i, k] = b.dataset.rr.split(':'), q = Rumor.responde(S, +i, k); if (!q) return; Som.toca('msg'); salva(); visto = null; refaz('.rmr h2'); avisa(q); });
     if (aba === 'social') { on('[data-c]', b => { const k = M.chave(S), i = +b.dataset.c; if (!S.rede2 || S.rede2.k !== k) S.rede2 = { k, l: [] }; const l = S.rede2.l, j = l.indexOf(i); j < 0 ? l.push(i) : l.splice(j, 1); if (j < 0) Som.toca('passo'); salva(); refaz(`[data-c="${i}"]`); }); on('[data-p]', b => { M.publica(S, b.dataset.p); Som.toca('msg'); salva(); refaz('.abas [aria-selected=true]'); }); }
   }
   return { noticias, social, liga, volta: () => lendo >= 0 };
