@@ -18,7 +18,7 @@ const Pedidos = (() => {
   const QUEM = ['A comissão quer', 'O treinador pediu', 'O auxiliar anotou'];
   /* o mesmo jogo sempre devolve os mesmos pedidos, sem repetir os do jogo anterior */
   function doJogo(S, r) { const k = S.season * 11 + S.results.length + (S.wc ? S.wc.i : 0), curto = r === 'reserva-fim', l = curto ? CURTO[S.pos === 'GOL' ? 'GOL' : ['ZAG', 'LD', 'LE', 'VOL'].includes(S.pos) ? 'def' : 'ata'] : POS[S.pos], a = l[0].split(' '), b = l[1].split(' '), p = a[k % a.length]; let q = b[(k * 3 + S.season) % b.length]; if (q === p) q = b[(k * 3 + S.season + 1) % b.length]; const f = (id, bonus) => ({ id, bonus, ...P[id] }); return { quem: QUEM[k % 3], l: [f(p, 0), f(q, 1)] }; }
-  const anda = (p, st, x) => p.fim ? '' : p.n(st, x).join(' de ');
+  const anda = (p, st, x) => p.fim ? '' : p.n(st, x).join(' de ') + (p.u ? ' ' + p.u : '');
   /* principal vale a confiança da comissão; o bônus só soma */
   const efeito = r => { const fx = { tecnico: (r[0] ? 3 : -1) + (r[1] ? 2 : 0) }; if (r[1]) fx.moral = 2; return fx; };
   return { P, POS, CURTO, doJogo, anda, efeito };

@@ -17,12 +17,12 @@ const Story = (() => {
     terra: { nome: 'Campo de terra', d: 'Veio do interior, jogando descalço contra adultos.', b: { fis: 4, def: 1 }, lugar: 'o campo de terra' },
     escolinha: { nome: 'Escolinha paga', d: 'Teve chuteira nova e professor, até o dinheiro acabar.', b: { pas: 4, fin: 1 }, lugar: 'a escolinha' }
   };
-  const TC = () => typeof Tecnicos !== 'undefined' ? Tecnicos : require('./tecnicos.js'), RV = () => typeof Rivais !== 'undefined' ? Rivais : require('./rivais.js'), XT = () => typeof ExTime !== 'undefined' ? ExTime : require('./extime.js');
+  const TC = () => typeof Tecnicos !== 'undefined' ? Tecnicos : require('./tecnicos.js'), RV = () => typeof Rivais !== 'undefined' ? Rivais : require('./rivais.js'), XT = () => typeof ExTime !== 'undefined' ? ExTime : require('./extime.js'), KL = () => typeof Classicos !== 'undefined' ? Classicos : require('./classicos.js'), FN = () => typeof Funcao !== 'undefined' ? Funcao : require('./funcao.js'), VD = () => typeof Vida !== 'undefined' ? Vida : require('./vida.js'), EN = () => typeof Entrosa !== 'undefined' ? Entrosa : require('./entrosa.js');
   /* quem comanda o time: Olavo em casa até se aposentar, Ingrid no clube europeu onde ela aparece, e o técnico oficial em todos os outros */
   const olavoTem = S => S.clubId === S.homeId && !S.mem.olavoFim && !S.done.olavoFim, ingridVem = S => !!Career.league(S).eu && !S.done.ingrid;
   const tec = S => olavoTem(S) ? 'olavo' : S.done.ingrid && S.mem.ingC === S.clubId ? 'ingrid' : ingridVem(S) ? 'capitao' : 'tecnico';
   const treinador = S => S.wc ? '' : olavoTem(S) ? 'Olavo Brandt' : S.mem.ingC === S.clubId || ingridVem(S) && S.done.europa ? 'Ingrid Vos' : TC().de(Career.club(S)).nome;
-  const lar = S => Career.league(S).eu || S.money >= 3000 ? 'apto' : 'casa'; // onde você mora
+  const lar = S => VD().lar(S); // onde você mora
   const ctx = S => {
     const f = FAM[S.fam], A = S.agen === 'f', P = PAR[S.par] || PAR.irmao, h = P.g === 'm', D = S.irmao || P.pad; return { atras: ['GOL', 'ZAG', 'LD', 'LE'].includes(S.pos), par: P.q, rel: P.rel[S.gen === 'f' ? 1 : 0], dg: (m, w) => h ? m : w, ele: h ? 'ele' : 'ela', dele: h ? 'dele' : 'dela', oD: (h ? 'o ' : 'a ') + D, dD: (h ? 'do ' : 'da ') + D, seu: h ? 'seu' : 'sua', meu: h ? 'meu' : 'minha', Meu: h ? 'Meu' : 'Minha', noD: (h ? 'no ' : 'na ') + D, prof: h ? 'um ótimo professor' : 'uma ótima professora', S, tl: { olavo: 'O', ingrid: 'I', capitao: 'K', tecnico: 'X' }[tec(S)], tn: treinador(S), rv: Career.nomeRival(S), n: S.apelido, am: S.amigo, cid: S.cidade, casa: S.clube, clube: Career.club(S).nome, rc: Career.club(S, S.rafa.club).nome, liga: Career.league(S).nome, eu: !!Career.league(S).eu, gk: S.pos === 'GOL', f, F: S.famNome || f.nome, D, voc: f.voc, og: S.origem, lugar: ORIG[S.origem].lugar, nota: S.last ? S.last.rating.toFixed(1).replace('.', ',') : '',
       g: (m, w) => S.gen === 'f' ? w : m, el: A ? 'ela' : 'ele', d: f.a === 'a' ? 'da' : 'do', de: f.a === 'a' ? 'dela' : 'dele', pos: Career.POS[S.pos].nome.toLowerCase(), m: S.mem, fl: S.flags, r: S.r };
@@ -40,7 +40,7 @@ const Story = (() => {
     idolo: { nome: 'Fazer história em casa', d: c => `Levar o ${c.casa} ao título do Brasileirão Série A.`, base: 1, st: S => [['Jogar pelo clube de origem', S.clubId === S.homeId], ['Torcida em 60 ou mais', S.r.torcida >= 60], ['Clube na Série A', Career.club(S, S.homeId).lg === 'A'], ['Vencer o Brasileirão Série A', newT(S, t => t.k === 'A' && t.club === S.homeId)]] },
     mundo: { nome: 'Ser o melhor do mundo', d: () => 'Ganhar o Troféu Astro, que só vai para quem joga na Europa.', base: 1, st: S => [['Geral 80', Career.ovr(S) >= 80], ['Jogar numa grande liga europeia', !!Career.league(S).eu], ['Ganhar um título coletivo', newT(S, t => !t.solo)], ['Vencer o Troféu Astro', newT(S, t => t.nome === 'Troféu Astro')]] },
     copa: { nome: 'Vencer a Copa do Mundo', d: () => 'Vestir a camisa do Brasil e levantar a taça. Copas em 2030, 2034, 2038…', base: 1, st: S => [['Geral 73', Career.ovr(S) >= 73], ['Fama 35', S.r.fama >= 35], ['Disputar uma Copa', since(S, 'copa') > 0 || !!S.wc], ['Ser campeão do mundo', newT(S, t => t.nome === 'Copa do Mundo')]] },
-    casa: { nome: 'Mudar a vida da família', d: c => `Juntar R$ 15 milhões e chegar lá com ${c.F} por perto.`, base: 1, st: S => [['R$ 1 milhão', S.money >= 1000], ['R$ 5 milhões', S.money >= 5000], ['Família em 60 ou mais', S.r.familia >= 60], ['R$ 15 milhões', S.money >= 15000]] },
+    casa: { nome: 'Mudar a vida da família', d: c => `Juntar R$ 15 milhões, contando casa e carro, e chegar lá com ${c.F} por perto.`, base: 1, st: S => { const p = VD().patrimonio(S); return [['R$ 1 milhão', p >= 1000], ['R$ 5 milhões', p >= 5000], ['Família em 60 ou mais', S.r.familia >= 60], ['R$ 15 milhões', p >= 15000]]; } },
     europa: { nome: 'Conquistar a Europa', d: () => 'Vencer a Champions League.', base: 1, st: S => [['Jogar numa grande liga europeia', !!Career.league(S).eu], ['Geral 78', Career.ovr(S) >= 78], ['Disputar a Champions League', !!(S.cups.I && /Champions League/.test(S.cups.I.nome)) || newT(S, t => t.nome === 'Champions League')], ['Vencer a Champions League', newT(S, t => t.nome === 'Champions League')]] },
     acerto: { nome: 'Acertar as contas', d: c => `Vencer o time de ${c.am} 3 vezes e terminar uma liga na frente.`, st: S => [['Vencer o primeiro duelo', since(S, 'vRafa') >= 1], ['Vencer 3 duelos', since(S, 'vRafa') >= 3], ['Terminar a liga à frente', !!S.mem.rafaAbaixo && since(S, 'vRafa') >= 3]] },
     dupla: { nome: 'Refazer a dupla', d: c => `Jogar no mesmo time de ${c.am} e ganhar um título juntos.`, st: S => [['Amizade em 60 ou mais', S.r.amigo >= 60], ['Jogar no mesmo clube', S.rafa.club === S.clubId], ['Ganhar um título juntos', newT(S, t => t.rafa)]] },
@@ -53,7 +53,7 @@ const Story = (() => {
   }
   function check(S) { // final da promessa atual, se cumprida
     const st = OBJ[S.obj].st(S), done = st.every(x => x[1]);
-    if (S.obj === 'casa' && S.money >= 15000 && S.r.familia < 30) return 'vazia';
+    if (S.obj === 'casa' && VD().patrimonio(S) >= 15000 && S.r.familia < 30) return 'vazia';
     if (S.obj === 'mundo' && st[3][1]) return S.r.familia >= 45 && S.r.ego < 45 ? 'melhor' : 'sozinho';
     if (S.obj === 'idolo' && st[3][1]) return 'estatua'; if (S.obj === 'europa' && st[3][1]) return 'europa'; if (S.obj === 'copa' && st[3][1]) return 'estrela'; if (S.obj === 'dupla' && st[2][1]) return 'dupla';
     return done ? { casa: 'casa', acerto: 'acerto', nome: 'nome', volta: 'volta' }[S.obj] || null : null;
@@ -917,7 +917,7 @@ const Story = (() => {
     { t: '"Não. Eu aviso quando precisar."', fx: { tecnico: 8, energia: 8 }, do: li, r: c => [`X f: Jogador que avisa dura dez anos a mais.`] },
     { t: '"Vou. Um pouco."', e: 'i', fx: { moral: 5, tecnico: 5 }, do: li, r: c => [`X r: Um pouco eu aguento.`] },
     { t: '"Eu jogo todas."', e: 'e', mudo: 1, fx: { ego: 5, moral: 6, energia: -5 }, do: li, r: c => [`X p: Todos dizem isso em janeiro.`] }], { traje: 'agasalho', tempo: 12 });
-  RV().cenas({ urg, tom, Career }); XT().cenas({ urg });
+  RV().cenas({ urg, tom, Career }); XT().cenas({ urg }); KL().cenas({ urg }); FN().cenas({ urg, tec }); EN().cenas({ urg }); VD().cenas({ ev, urg });
 
   const MSG = [
     ['davi', S => S.last && S.last.rating >= 7.5, c => `Nota ${c.nota}! Botei na planilha com letra verde.`, [['O que ainda falta?', { davi: 3 }, 'Olhar para trás antes de dominar. Três vezes hoje.'], ['Valeu, chefe.', { davi: 2, moral: 1 }, 'Chefe não. Só alguém que já esteve lá.']]],
@@ -970,7 +970,7 @@ const Story = (() => {
     ['tecnico', S => tec(S) === 'tecnico' && S.mem.tecC === S.clubId && S.last && S.last.rating < 6, c => `Amanhã, dez minutos antes de todos. Só nós dois e um vídeo curto.`, [['Estarei lá.', { tecnico: 5 }, 'Traga café. Sem açúcar.'], ['Já sei o que errei.', { tecnico: 1, ego: 2 }, 'Ótimo. Então vai ser mais curto ainda.']]],
     ['tecnico', S => tec(S) === 'tecnico' && S.mem.tecC === S.clubId && S.r.energia < 50, c => `O preparador me mostrou os seus números. Você está no limite. Quer sair no segundo tempo do próximo?`, [['Se o jogo permitir, sim.', { energia: 7, tecnico: 3 }, 'Resposta de gente grande.'], ['Quero jogar inteiro.', { moral: 4, energia: -3 }, 'Eu anoto o que você quer. Decido o que você precisa.']]],
     ['tecnico', S => tec(S) === 'tecnico' && S.mem.tecC === S.clubId && S.week > 14, c => `Os mais novos estão copiando o seu aquecimento. Faça direito, por favor.`, [['Deixa comigo.', { vestiario: 5 }, 'Inclusive a parte chata.'], ['Até a dança?', { vestiario: 3, moral: 3 }, 'Principalmente a dança. Infelizmente.']]],
-    ...XT().msgs
+    ...XT().msgs, ...KL().msgs, ...FN().msgs, ...VD().msgs
   ];
   /* fim de temporada e convocação: a tela chama a cena na hora */
   const PR = () => typeof Premios !== 'undefined' ? Premios : require('./premios.js');

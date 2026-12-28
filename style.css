@@ -501,3 +501,9 @@ button:active:not(:disabled){box-shadow:inset 0 3px #0000004d}
 @keyframes epib{from{transform:scale(1.7);opacity:0}}@keyframes epis{from{transform:translateY(14px);opacity:0}}@media (max-height:520px){.part .epi{padding-top:52px}.epi b{font-size:44px}.epi span{margin-top:4px;font-size:17px}}@media (prefers-reduced-motion:reduce){.epi.on b,.epi.on span{animation:none}}
 .part:has(.epi.on) .plac4,.part:has(.epi.on) .gc,.part:has(.epi.on) .aviso{visibility:hidden}
 .tecn { margin: 0 0 10px; }
+
+/* clássico no dia do jogo, função do treinador, entrosamento e vida fora de campo */
+.inf .clas{background:var(--am);color:#11161a;padding:3px 9px;width:fit-content;font-weight:600}.inf .clas b{font-weight:700;margin-right:5px}
+.pedi li.fn span{display:grid;gap:1px}.pedi li.fn em{font-style:normal;font-size:14px;line-height:1.3;color:var(--mut)}.pedi li.fn>i{background:none;box-shadow:inset 0 0 0 2px var(--am)}
+.bar.en{margin-top:4px}.entr p{margin-bottom:8px}.entr .bar{margin-bottom:10px;height:8px}.entr b.nums{font-size:30px;line-height:1}.jg span.bar.en:not(.ret3){width:62px;max-width:62px;height:6px;padding:0;margin-top:3px;background:#0c1013;box-shadow:0 0 0 1px #0c1013}
+.vida h3{margin-bottom:4px}.vida .inv span:last-child:not(.mut):not(.nums){color:var(--ok)}

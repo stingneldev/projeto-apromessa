@@ -47,7 +47,7 @@ const Midia = (() => {
   /* ---------- notícias ---------- */
   function noticias(S) {
     const f = fatos(S), { r, u, m, tab, eu, art, c, fora, br, rod, res } = f, N = [], ap = S.apelido, add = (v, p, h, t, x = {}) => N.push({ v, p, h: D.concorda(h), t: t.filter(Boolean).map(D.concorda), ...x }), O = u && u.on, pc = u && placar(cl(S, u.my).nome === undefined || u.k === 'W' ? 'Brasil' : cl(S, u.my).nome, u.s[0], u.s[1], O), jogou = u && u.n !== null, meuT = u && (u.k === 'W' ? 'Brasil' : cl(S, u.my).nome);
-    { const x = ExTime.jornal(S, r); if (x) add('je', ...x, { eu: 'serio' }); }
+    { const x = ExTime.jornal(S, r); if (x) add('je', ...x, { eu: 'serio' }); } { const x = Classicos.jornal(S, r); if (x) add('je', ...x, { eu: 'serio' }); }
     if (u) {
       const q = gols(S, u.au[0], u.au[1]), base = [`${pc}, ${/^(Brasileirão|Mundial|Campeonato|Torneio)/.test(u.comp)?'pelo':'pela'} ${u.comp}, ${u.fase.toLowerCase()}.${u.pen === true ? ' A vaga veio nos pênaltis.' : u.pen === false ? ' A eliminação veio nos pênaltis.' : ''}`, q && `Gols: ${q}.`];
       if (jogou && u.g >= 2) add('je', 10, r.um([`${ap} faz ${u.g} e decide para o ${meuT}`, `Noite de ${ap}: ${u.g} gols contra o ${O}`, `${u.g} vezes ${ap}: o ${O} não achou a marcação`]), [...base, `Com nota ${nota(u.n)}, ${ap} saiu de campo com a bola do jogo. A comissão evitou empolgação; a arquibancada, não.`], { eu: 'feliz' });
@@ -108,7 +108,7 @@ const Midia = (() => {
     { const R = RM().base(S), x = RM().forte(S), d = (R.d || []).slice().sort((a, b) => b.v - a.v)[0], q = x && cl(S, x.c).nome;
       if (x) { add('teo', x.v > 3 ? `Ouvi de duas pessoas diferentes: ${q} e ${ap}. A conversa existe.` : `Estão falando de ${ap} no ${q}. Por enquanto, falar é de graça.`, 1.5); add(fa(), r.um(x.r === 'nega' ? [`${ap} negou o ${q} e eu já posso voltar a dormir`, `disse que fica. printei. está salvo ${tag}`] : x.r === 'confirma' ? [`confirmar interesse do ${q} no meio da temporada é de partir o coração, ${ap}`, `se for para o ${q}, vai com a minha bênção e a minha raiva`] : [`${ap} no ${q}? eu não estou pronta para essa conversa`, `todo dia um clube novo para ${ap}. hoje é o ${q}. amanhã é a seleção de futsal`])); }
       if (d && d.v > 40) add('dados', `Dança das cadeiras: ${d.p[1].n} no ${cl(S, d.p[0].c).nome} tem ${d.v}% de chance hoje.`, 1.1); }
-    for (const [q, t, w] of ExTime.posts(S, r)) add(q === 'fa' ? fa() : q, t, w);
+    for (const [q, t, w] of [...ExTime.posts(S, r), ...Classicos.posts(S, r)]) add(q === 'fa' ? fa() : q, t, w);
     if (u) {
       const O = u.on, pc = `${meu} ${u.s[0]} x ${u.s[1]} ${O}`;
       if (jogou && u.g) { add('galvino', r.um([`${ap.toUpperCase()}! É DO ${meu.toUpperCase()}! Perdi a voz e não me arrependo.`, `Narrei ${u.g > 1 ? u.g + ' gols' : 'gol'} de ${ap} hoje. Tem nome de artilheiro, e nome de artilheiro a gente estica.`]), 1.6); add(fa(), r.um([`eu gritei tanto o gol de ${ap} que o vizinho veio ver se tava tudo bem`, `${ap} fez gol e meu pai me abraçou. a gente não se falava desde domingo`, `coloca ${ap} em campo e deixa o destino trabalhar ${tag}`])); }

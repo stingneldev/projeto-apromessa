@@ -82,7 +82,7 @@ const Engine = (() => {
       o, t: 0, min: o.start || 0, score: [...(o.score || [0, 0])], dur: o.dur || 180, ps: [], ev: [], mode: 'play', timer: 0,
       ball: { x: W / 2, y: CY, z: 0, vx: 0, vy: 0, vz: 0, owner: null, last: null, target: null, shot: null }, half: (o.start || 0) >= 45 ? 2 : 1, acr: null, perde: 0, extra: 0, corre: 0,
       assist: null, hab: { rec: -99, dri: -99, rou: -99, def: -99, servT: -99, serv: null, seq: 0, lost: 0 }, call: 0, charge: 0, passHold: 0, prev: {}, stamina: 1, auto: !!o.auto, over: false, poss: 0, mom: 0, fase: 0, nervo: 0, bp: null,
-      st: { goals: 0, assists: 0, passes: 0, passOk: 0, tackles: 0, inter: 0, shots: 0, sot: 0, lost: 0, fouls: 0, yellow: 0, red: 0, key: 0, saves: 0 }, rating: 6
+      st: { goals: 0, assists: 0, passes: 0, passOk: 0, tackles: 0, inter: 0, shots: 0, sot: 0, lost: 0, fouls: 0, yellow: 0, red: 0, key: 0, saves: 0, com: {}, tat: { press: 0, abre: 0, area: 0, volta: 0, meio: 0, linha: 0, adianta: 0, solta: 0 } }, rating: 6
     };
     const FF = [0, 1].map(t => FORMAS[(o.form || [])[t]] || SLOTS); for (let team = 0; team < 2; team++) FF[team].forEach((s, i) => {
       const L = (o.lvl[team] + rnd(-4, 4)) * (team ? (o.skill || 1) : 1);
@@ -119,7 +119,7 @@ const Engine = (() => {
     const b = m.ball, prev = b.last;
     if (b.target && b.last) {
       const l = b.last;
-      if (l.team === p.team && l !== p) { if (l === m.u) { m.st.passOk++; rate(m, .035); talCerto(m, p); } if (p === m.u) m.hab.rec = m.t; m.assist = l; }
+      if (l.team === p.team && l !== p) { if (l === m.u) { m.st.passOk++; rate(m, .035); talCerto(m, p); if (m.solta) m.st.tat.solta++; } if (p === m.u) m.hab.rec = m.t; { const n = l === m.u ? p.nome : p === m.u ? l.nome : 0; if (n) m.st.com[n] = (m.st.com[n] || 0) + 1; } m.assist = l; }
       else if (l.team !== p.team) { if (l === m.u) { m.st.lost++; rate(m, -.06); if (p.rv) ponto(m, false, 'corte'); } if (p === m.u) { m.st.inter++; talRouba(m); rate(m, .12); if (l.rv) ponto(m, true, 'corte'); } }
     }
     if (prev && prev.team !== p.team) m.assist = null;
@@ -135,10 +135,12 @@ const Engine = (() => {
   const saida = (m, p) => m.ball.owner === p && dist(p, m.ball) < 2.6 ? m.ball : p;
   /* erro de execução: nasce do atributo e piora com marcação e cansaço */
   const torto = () => (rnd(-1, 1) + rnd(-1, 1)) / 1.35;
+  /* entrosamento: só conta nos passes entre você e o colega */
+  const junto = (m, p, q) => { const e = p === m.u ? q.en : q === m.u ? p.en : undefined; return e === undefined ? 1 : 1.1 - .4 * e; };
   const erro = (m, p, at) => { const op = near(m, p, 1 - p.team).d, eu = p === m.u && !m.auto; return Math.pow(1.06 - clamp(p.a[at] / 100, .2, .99), 1.35) * (op < 2 ? 1.45 - p.a.dri / 250 : 1) * (eu ? .85 : 1) * (eu && m.stamina < .2 ? 1.3 : 1) * (1 - .14 * (p.fo || 0)) * (1 + .1 * CH) * (eu ? 1 + m.nervo * .14 : 1); };
   /* o: loft (pelo alto), fundo (no espaço), forte (rasteiro e rápido), alto (mais tempo no ar), pow (0 a 1) */
   function pass(m, p, q, o = {}) {
-    if (o === true || o === false) o = { loft: o }; const err = erro(m, p, 'pas') * (1 - .35 * gana(m, p)) * (tl(m, p, 'visao') || (!o.loft && tl(m, p, 'mao')) ? .82 : 1) * ((o.fundo || o.loft) && tl(m, p, 'enfiada') || o.loft && tl(m, p, 'longo') ? .72 : 1) * (o.forte ? 1.3 : 1) * (o.fundo ? 1.12 : 1) * talPasse(m, p, o), D0 = dist(p, q), pow = o.pow === undefined ? .4 : o.pow, ar = d => clamp(d / 19, .7, 1.7) * (o.alto ? 1.25 : o.forte ? .78 : 1); const viva = tl(m, p, 'viva') ? 1.18 : 1; let t = o.loft ? ar(D0) / viva : D0 / (o.forte ? 22 : 17);
+    if (o === true || o === false) o = { loft: o }; const err = erro(m, p, 'pas') * (1 - .35 * gana(m, p)) * (tl(m, p, 'visao') || (!o.loft && tl(m, p, 'mao')) ? .82 : 1) * ((o.fundo || o.loft) && tl(m, p, 'enfiada') || o.loft && tl(m, p, 'longo') ? .72 : 1) * (o.forte ? 1.3 : 1) * (o.fundo ? 1.12 : 1) * talPasse(m, p, o) * junto(m, p, q), D0 = dist(p, q), pow = o.pow === undefined ? .4 : o.pow, ar = d => clamp(d / 19, .7, 1.7) * (o.alto ? 1.25 : o.forte ? .78 : 1); const viva = tl(m, p, 'viva') ? 1.18 : 1; let t = o.loft ? ar(D0) / viva : D0 / (o.forte ? 22 : 17);
     let tx = q.x + q.vx * t * .8, ty = q.y + q.vy * t * .8; if (o.fundo) { tx = q.x + q.vx * .35 + q.d * (4 + pow * 9); ty = q.y + q.vy * .5 + (CY - q.y) * .08; }
     const S0 = saida(m, p), D = Math.hypot(tx - S0.x, ty - S0.y) || 1; tx += torto() * err * D * .2; ty += torto() * err * D * .2; tx = clamp(tx, 1, W - 1); ty = clamp(ty, -2.5, H + 2.5); // passe torto perto da linha sai pela lateral
     const dx = tx - S0.x, dy = ty - S0.y, d = Math.hypot(dx, dy) || 1, peso = 1 + torto() * err * .3;
@@ -257,7 +259,7 @@ const Engine = (() => {
     if (m.sug > 0 && p.team === 0 && gd < 32) { m.sug = 0; return prepara(m, p, rnd(.45, .85), (Math.random() < .5 ? -1 : 1) * rnd(.4, 1)); }
     if (m.tabela && m.tabela.q === p && m.u && !m.u.off && !offside(m, m.u)) { m.tabela = null; return pass(m, p, m.u, { fundo: 1, pow: .2 }); }
     const pressed = opp.d < 3.4, called = m.call > 0 && p.team === 0 && m.u && !m.u.off && !(gd < 34 && gn > .4 && Math.random() < .5 * gn); /* perto do gol e sem ter finalizado ainda, o companheiro às vezes tenta sozinho */
-    if (called && !offside(m, m.u) && dist(p, m.u) < 42 && dist(p, m.u) > 3) { const l = lane(m, p, m.u, 1); if (l > .8 || Math.random() < .5) { m.call = 0; const k = m.callT; return pass(m, p, m.u, { fundo: k === 'fundo', forte: m.callF, loft: k === 'alto' || (k !== 'fundo' && (l < 1.4 || dist(p, m.u) > 28)) }); } }
+    if (called && !offside(m, m.u) && dist(p, m.u) < 42 && dist(p, m.u) > 3) { const l = lane(m, p, m.u, 1); if (l > .8 || Math.random() < .5 + .4 * (p.en || 0)) { m.call = 0; const k = m.callT; return pass(m, p, m.u, { fundo: k === 'fundo', forte: m.callF, loft: k === 'alto' || (k !== 'fundo' && (l < 1.4 || dist(p, m.u) > 28)) }); } }
     if (Math.random() < .3 + p.a.pas * .003) { const r = m.ps.find(q => q.team === p.team && q !== p && !q.user && q.inf && m.t - q.inf < .05 && prog(q, q.x) > offLine(m, p.team) - .03 && dist(q, p) > 7 && dist(q, p) < 34); if (r) return pass(m, p, r, { fundo: 1, pow: .25, loft: lane(m, p, r, 1 - p.team) < 1.1 }); } /* enfiada para quem infiltrou */
     if (Math.random() < (pressed ? .72 : .2)) { const q = best(m, p); if (q) { const alto = lane(m, p, q, 1 - p.team) < 1.3 || (wide && pg > .8 && !(prog(q, q.x) < pg && lane(m, p, q, 1 - p.team) > 2)); if (opp.d < 1.6) return pass(m, p, q, alto); const D = dist(p, q) || 1, tb = alto ? .15 : .08; p.bat = { t: tb, x: (q.x - p.x) / D, y: (q.y - p.y) / D, f: () => pass(m, p, q, alto) }; return emit(m, 'arma', { k: m.ps.indexOf(p), tipo: alto ? 'lanca' : 'passe', t: tb, dir: Math.atan2(q.x - p.x, q.y - p.y) }); }
       if (pressed && pg < .2 && opp.d < 2.2 && Math.abs(p.y - CY) < 20) { const y = Math.sign(p.y - CY) || 1, c = voa(p.d * rnd(26, 36), y * rnd(4, 12), 0, rnd(1.5, 1.9)); return kick(m, p, c.vx, c.vy, c.vz, 'lanca'); } } /* sem saída na própria área: afasta */
@@ -274,7 +276,7 @@ const Engine = (() => {
       if (q.team !== p.team || q === p || q.off || q.r === 'GOL') continue; const d = dist(p, q); if (d < 4 || d > 38) continue;
       const pr = prog(q, q.x); if (pg0 < .3 && pr < .3 && Math.abs(q.y - CY) < 9 && lane(m, p, q, 1 - p.team) < 2.4) continue; /* não atravessa bola na frente da própria área */ if (pr > line + (m.o.imped === false ? .01 : .036)) continue; const corre = q.inf && m.t - q.inf < .15 && q.vx * q.d > 3;
       const open = Math.min(near(m, q, 1 - p.team).d, 8) / 8, ln = Math.min(lane(m, p, q, 1 - p.team), 4) / 4;
-      let s = (q.rv && !q.gruda ? .14 : 0) + (pr - prog(p, p.x)) * (1.5 + .9 * gana(m, p)) + open * .7 + ln * .8 - Math.abs(d - 15) / 45 - .75 + rnd(.3); if (q.user && !m.auto) s += .24 + (m.o.bolas || 0) - .5 * gana(m, p); if (corre) s += .5;
+      let s = (q.rv && !q.gruda ? .14 : 0) + (pr - prog(p, p.x)) * (1.5 + .9 * gana(m, p)) + open * .7 + ln * .8 - Math.abs(d - 15) / 45 - .75 + rnd(.3); if (q.user && !m.auto) s += .24 + (m.o.bolas || 0) + (p.en || 0) * .2 - .5 * gana(m, p); if (corre) s += .5;
       if (pr > .82 && Math.abs(q.y - CY) < 12) s += .4; if (fundo && pr > .78 && pr < pg0 && Math.abs(q.y - CY) < 10) s += .3 + open * .4; /* bola para trás, para quem chega */ if (preso && Math.abs(q.y - p.y) > 20 && open > .8) s += .22; /* vira o jogo */ if (s > bs) { bs = s; b = q; }
     } return b;
   }
@@ -523,6 +525,13 @@ const Engine = (() => {
   /* ras: dois toques no chute; fora: segurando o botão de proteger, com a parte de fora do pé */
   const jeito = m => { const a = m.m1 > 0, b = m.m2 > 0, ras = !!m.ras && !(a && !b); return { ras, col: b && !a && !ras, cav: a && !b, forte: a && b && !ras, fora: m.m3 > 0 && !a && !b && !ras }; };
   const nomeJeito = m => { const j = jeito(m); return j.ras ? 'rasteiro' : j.col ? 'colocado' : j.cav ? 'cavadinha' : j.forte ? 'bomba' : j.fora ? 'fatiado' : 'chute'; };
+  /* o que você fez sem a bola, em segundos: é por aqui que o treinador sabe se a função foi cumprida */
+  function tatica(m, u, b, s) {
+    const T = m.st.tat, o = b.owner, y = Math.abs(u.y - CY); if (o === u) { m.seg = (m.seg || 0) + s; m.solta = m.seg < 2.2; } else if (o) { m.seg = 0; if (o.team) m.solta = false; } if (!o) return;
+    if (o.team) { if (b.maos) return; if (b.x > W * .5) { if (dist(u, b) < 8) T.press += s; } else { if (u.x < b.x + 2) T.volta += s; if (u.x < b.x + 2 && y < 11 && u.x > 9) T.meio += s; } }
+    else { if (o !== u && y > H / 2 - 12) T.abre += s; if (b.x > W * .5 && u.x > W - BOXX - 4 && y < BOXY + 2) T.area += s; if (b.x > W * .4 && u.x < W * .5) T.linha += s; if (u.r === 'GOL' && u.x > 9) T.adianta += s; }
+  }
+
   function update(m, dt, inp = {}) {
     if (m.over) return; clima(m); m.t += dt; relogio(m, dt); const b = m.ball, u = m.u;
     if (m.call > 0) m.call -= dt; if (m.sug > 0) m.sug -= dt; m.m1 = inp.mod1 ? .16 : Math.max(0, (m.m1 || 0) - dt); m.m2 = inp.mod2 ? .16 : Math.max(0, (m.m2 || 0) - dt); m.m3 = inp.shield ? .16 : Math.max(0, (m.m3 || 0) - dt);
@@ -537,7 +546,7 @@ const Engine = (() => {
       return;
     }
     if (m.mode === 'bp') return parada(m, dt, inp); if (m.serie) return jogaCob(m, dt, inp);
-    m.min += dt * 90 / m.dur; embalo(m, dt);
+    m.min += dt * 90 / m.dur; embalo(m, dt); if (u && !u.off) tatica(m, u, b, dt * 180 / m.dur);
     if (m.vant && vantagem(m, dt)) return; if (venceu(m) && podeApitar(m)) return apita(m);
 
     // quem persegue a bola em cada time
@@ -617,7 +626,7 @@ const Engine = (() => {
     if (!own || own.team !== t || b.maos) { for (const p of L) if (!p.at && p.at0 && p.at0.k !== 'area' && m.t - (p.at0.t || 0) < .9) p.at = p.at0; return; }
     const op = near(m, own, 1 - t).d;
     if (m.o.imped !== false || bp > .5) { /* infiltração: procura o maior vão entre os defensores da última linha */
-      let n = L.filter(p => p.corT).length; if (n < (bp > .52 ? 2 : 1) && op > 1.9 && bp > .33 && !fundo) for (const p of L) if (!p.at && !p.corT && p.h.x > .5 && !(p.corE > m.t) && prog(p, p.x) > line - .16 && Math.random() < .17 + .16 * m.ap[t]) {
+      let n = L.filter(p => p.corT).length; if (n < (bp > .52 ? 2 : 1) && op > 1.9 && bp > .33 && !fundo) for (const p of L) if (!p.at && !p.corT && p.h.x > .5 && !(p.corE > m.t) && prog(p, p.x) > line - .16 && Math.random() < .17 + .16 * m.ap[t] + (own === m.u ? .16 * (p.en || 0) : 0)) {
         const ys = m.ps.filter(q => q.team !== t && !q.off && q.r !== 'GOL' && (t ? 1 - q.x / W : q.x / W) > line - .07).map(q => q.y).sort((a, c) => a - c); ys.unshift(5); ys.push(H - 5); let by = p.y, bs = -9; for (let i = 1; i < ys.length; i++) { const v = ys[i] - ys[i - 1], y = clamp(p.y, ys[i - 1] + v * .35, ys[i] - v * .35), s = Math.min(v, 14) - Math.abs(y - p.y) * .55 - Math.abs(y - CY) * .08; if (s > bs) { bs = s; by = y; } }
         p.corT = m.t + rnd(1.3, 2.3); p.corY = by; if (++n > 1) break;
       }
@@ -813,6 +822,6 @@ const Engine = (() => {
   function lostPass(m) { const b = m.ball; if (b.target && b.last === m.u && m.u) { m.st.lost++; rate(m, -.06); } }
   /* em casa sem sofrer gol, o goleiro e a defesa ganham nota no fim */
   const fecho = m => m.u && m.score[1] === 0 && (DEF.includes(m.u.r) || m.u.r === 'VOL') ? (m.u.r === 'GOL' ? .8 : .5) : 0;
-  return { versao: 'Beta · versão 0.9.29', FORMAS, BATE, JFALTA, JPEN, trocaJeito, nomeJeito, zona, arco, miraLat, em, vagaDe, fecho, mira, alvo, caminho, G, W, H, CY, GOAL, BAR, malha, BOXX, BOXY, create, update, offside, offLine, px, near, tardio, abreSerie, saldo, give, minuto, LIM };
+  return { versao: 'Beta · versão 0.9.30', FORMAS, BATE, JFALTA, JPEN, trocaJeito, nomeJeito, zona, arco, miraLat, em, vagaDe, fecho, mira, alvo, caminho, G, W, H, CY, GOAL, BAR, malha, BOXX, BOXY, create, update, offside, offLine, px, near, tardio, abreSerie, saldo, give, minuto, LIM };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
