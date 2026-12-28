@@ -49,7 +49,8 @@ const Jornada = (() => {
   const perto = (t, dias) => { let r = t, d = 9; for (let i = -3; i <= 3; i++) { const x = t + i * DIA; if (dias.includes(new Date(x).getUTCDay()) && Math.abs(i) < d) { r = x; d = Math.abs(i); } } return r; };
   function data(S, m) {
     const Y = S.year, casa = cone(C().club(S).lg), eu = ['uk', 'med', 'sau'].includes(casa), u = (a, mm, d) => Date.UTC(a, mm - 1, d), CL = C().clima(S, m).chuva; let t, dias = [0, 6];
-    if (m.k === 'W') { t = u(Y, 6, 14) + S.wc.i * 5 * DIA; dias = [0, 1, 2, 3, 4, 5, 6]; }
+    if (m.elim) { t = [u(Y, 6, 5), u(Y, 9, 4), u(Y, 11, 13)][Math.floor(S.eli.r % 6 / 2)] + (S.eli.r % 2) * 5 * DIA; dias = [2, 3, 4, 5]; }
+    else if (m.k === 'W') { t = u(Y, 6, 14) + S.wc.i * 5 * DIA; dias = [0, 1, 2, 3, 4, 5, 6]; }
     else if (m.tipo === 'mun') { t = (eu ? u(Y, 6, 3) : u(Y, 12, 13)) + S.ex.i * 4 * DIA; dias = [0, 3, 6]; }
     else if (m.tipo === 'sup') { t = (eu ? u(Y - 1, 8, 4) : u(Y, 1, 8)) + (S.exf || []).length * 5 * DIA; dias = m.inter ? [2, 3, 4] : [0, 6]; }
     else if (m.tipo === 'est') { t = u(Y, 1, 27) + S.ex.i * 10 * DIA; dias = S.ex.i % 2 ? [3, 4] : [0, 6]; }
@@ -69,10 +70,10 @@ const Jornada = (() => {
     return { g, k: cl ? 'chuva' : nub ? 'nuvem' : d.claro ? 'sol' : 'lua', n: cl === 1 ? 'Chuva forte' : cl ? 'Chuva fraca' : nub ? 'Nublado' : d.claro ? 'Céu limpo' : 'Noite limpa', d: cl === 1 ? 'A bola desliza no gramado' : cl ? 'A bola corre mais' : g >= 32 ? 'Calor forte' : g <= 5 ? 'Frio intenso' : 'Gramado seco' };
   }
   function topo(S, m, acao = '') {
-    const e = Art.esc, q = Placar.de(S, m), d = data(S, m), t = tempo(S, m, d), es = Estadios.atual, onde = m.k === 'W' || m.neutro ? 'Campo neutro' : m.home ? 'Em casa' : 'Fora de casa';
+    const e = Art.esc, q = Placar.de(S, m), d = data(S, m), t = tempo(S, m, d), es = Estadios.atual, onde = m.k === 'W' && !m.elim || m.neutro || (es && es.neutro) ? 'Campo neutro' : m.home ? 'Em casa' : 'Fora de casa';
     const lado = (c, r) => `<div><div class="cr">${Art.crest(c)}</div><b>${e(c.nome)}</b><small>${r}</small></div>`;
     return `<header class="jt f-${q.f} k-${q.id}" style="${Placar.vars(q)}">${Art.cena('estadio')}<div class="jc"><i>${logo(S, m)}</i><div><h2>${e(m.comp)}</h2><p>${e(m.fase)}</p></div></div>
-<div class="vs">${lado(...(m.home === false ? [m.opp, 'Mandante'] : [m.my, m.neutro || m.k === 'W' ? '' : 'Mandante']))}<time datetime="${new Date(d.t).toISOString().slice(0, 10)}"><b class="nums">${d.hora}</b><span>${d.curto}</span></time>${lado(...(m.home === false ? [m.my, 'Visitante'] : [m.opp, m.neutro || m.k === 'W' ? '' : 'Visitante']))}</div>
+<div class="vs">${lado(...(m.home === false ? [m.opp, 'Mandante'] : [m.my, m.neutro || m.k === 'W' && !m.elim ? '' : 'Mandante']))}<time datetime="${new Date(d.t).toISOString().slice(0, 10)}"><b class="nums">${d.hora}</b><span>${d.curto}</span></time>${lado(...(m.home === false ? [m.my, 'Visitante'] : [m.opp, m.neutro || !m.elim && m.k === 'W' ? '' : 'Visitante']))}</div>
 ${acao}<ul class="jd"><li>${ico('cal')}<div><b>${d.curto} de ${d.ano}</b><span>${d.dw}, ${d.hora}</span></div></li><li>${ico(t.k)}<div><b class="nums">${t.g} °C, ${t.n.toLowerCase()}</b><span>${t.d}</span></div></li><li>${ico('est')}<div><b>${e(es.nome)}</b><span class="nums">${onde}, ${es.cap.toLocaleString('pt-BR')} lugares</span></div></li></ul></header>`;
   }
   return { logo, data, tempo, topo };

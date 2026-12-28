@@ -358,8 +358,10 @@ const Estadios = (() => {
   }
   const feito = new Map();
   /* onde este jogo acontece */
+  /* Eliminatórias: o Brasil roda pelo país e cada vizinho recebe na sua casa */
+  const ELIM = { Brasil: ['@Flamengo', '@Corinthians', '@Bahia', '@Atlético-MG', '@Grêmio', '@Fortaleza'], Argentina: ['Monumental de Núñez'], Uruguai: ['Estadio Centenario'], 'Colômbia': ['@Junior'], Equador: ['@LDU'], Paraguai: ['@Cerro Porteño'], Peru: ['@Universitario'], Chile: ['@Colo-Colo'], 'Bolívia': ['@Bolívar'], Venezuela: ['Monumental de Maturín'] };
   function de(S, m) {
-    let t = '', neutro = 0; const dono = m.home ? m.my : m.opp; if (m.neutro && !FINAL[m.comp]) neutro = 1; if (m.neutro && FINAL[m.comp]) { const l = FINAL[m.comp]; [t] = campo(l[((S.season || 0) + (m.fase === 'Final' ? 0 : 1)) % l.length]); neutro = 1; } else if (m.k === 'W') { const l = COPA[S.year] || COPA[0], i = S.wc ? S.wc.i : 0; [t] = campo(l[Math.min(i, l.length - 1)]); neutro = 1; }
+    let t = '', neutro = 0; const dono = m.home ? m.my : m.opp; if (m.elim) { const l = ELIM[dono.nome] || ELIM.Brasil; [t] = campo(l[(S.eli ? S.eli.r : 0) % l.length]); t = t || (dono.nome === 'Venezuela' ? 'Monumental de Maturín|51796' : t); } else if (m.neutro && !FINAL[m.comp]) neutro = 1; if (m.elim) ; else if (m.neutro && FINAL[m.comp]) { const l = FINAL[m.comp]; [t] = campo(l[((S.season || 0) + (m.fase === 'Final' ? 0 : 1)) % l.length]); neutro = 1; } else if (m.k === 'W') { const l = COPA[S.year] || COPA[0], i = S.wc ? S.wc.i : 0; [t] = campo(l[Math.min(i, l.length - 1)]); neutro = 1; }
     else if (/^Final/.test(m.fase || '') && FINAL[m.comp]) { const l = FINAL[m.comp]; [t] = campo(l[(S.season || 0) % l.length]); neutro = 1; } else t = linha(dono.nome, dono.lg);
     const k = (t || dono.nome) + '|' + (neutro ? '' : dono.id || ''); let e = feito.get(k); if (!e) feito.set(k, e = abre(t || `Estádio do ${dono.nome}|12000`, neutro ? null : dono)); return { ...e, neutro };
   }

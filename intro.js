@@ -50,7 +50,7 @@ const Abertura = (() => {
     const M = Estudio.movel, V3 = V, alto = Estudio.W < Estudio.H * .8, ti = T[0].xi.findIndex(p => p.eu), ai = max(T[1].xi.findIndex(p => p.rival), -1), bi = ai >= 0 ? ai : (i => i >= 0 ? i : 10)(T[1].xi.findIndex(p => p.amigo)), mi = ti >= 0 ? ti : 10, A = T[0].xi[mi], B = T[1].xi[bi], fr = 1 - casa, IX = [mi, bi], frase = s => `<p class="ab-f">${esc(s)}</p>`;
     const bate = seg => { let n = 0; return t => { if (t > .25 + n * seg) { n++; K.som('coracao'); } }; };
     /* 1. silêncio no vestiário: só o coração */
-    Som.musica(null); await K.set('vestiario'); const eu = (ti >= 0 && (await leva(0, [ti], () => [-.5, .35, .2], 'curvado'))[0]) || await K.eu(-.5, .35, .2, 'curvado'); eu.a.expr('serio'); await leva(0, [3, 6, 8].map(i => i === ti ? 4 : i), i => [[.7, .35, -.1], [-2.4, -2.2, 0], [2.2, -2.2, 0]][i], 'curvado');
+    Som.musica(null); await K.set('vestiario', { cores: cs[0], uni: ((T[0].xi.find(j => j.pos !== 'GOL') || {}).o || {}).uni }); const eu = (ti >= 0 && (await leva(0, [ti], () => [-.5, .35, .2], 'curvado'))[0]) || await K.eu(-.5, .35, .2, 'curvado'); eu.a.expr('serio'); await leva(0, [3, 6, 8].map(i => i === ti ? 4 : i), i => [[.7, .35, -.1], [-2.4, -2.2, 0], [2.2, -2.2, 0]][i], 'curvado');
     abre(); txt(frase(W.s)); await K.corta({ de: [-2.2, 1.25, 2.8], ate: [-1.5, 1.1, 2.15], alvo: [-.3, 1, .3], fov: 38, lento: .6 }, 3.2, bate(1.05)); if (!X.pula) { txt(''); Som.toca('subida'); } eu.faz('sentado'); await K.corta({ de: [.1, 1.2, 2.35], ate: [-.1, 1.22, 2.05], alvo: [-.5, 1.22, .35], fov: 28, mao: .003 }, 1.5); await fecha();
     /* 2. a taça */
     if (!X.pula) Som.musica('final');

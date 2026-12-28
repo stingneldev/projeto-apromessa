@@ -52,24 +52,35 @@ const Career = (() => {
   }
   function migrate(S) { // carreiras salvas antes das ligas e posições novas
     if (S.pos === 'PON') S.pos = 'PE'; S.par = S.par || 'irmao'; S.alt = S.alt || Math.round((Elenco.MED[S.pos] || 180) - (S.gen === 'f' ? 11 : 0)); if (S.desb === undefined) { S.desb = 1; S.done.primeiroGol = S.done.titularidade = 1; } /* quem já jogava com tudo aberto continua com tudo */ S.irmao = S.irmao || 'Davi'; S.famNome = S.famNome || { avo: 'Dona Cida', mae: 'Sônia', pai: 'Seu Jorge' }[S.fam]; S.barba = S.barba || 'nada'; S.msgs = S.msgs || [];
-    if (!S.tal) S.tal = { l: [], p: Math.min(12, 1 + Math.floor(MC().tot(S, 'j') / 6)), x: 0 }; if (!S.rival && (S.season > 1 || S.done.rivalFim)) criaRival(S);
+    acertaMando(S); if (!S.eli) CP().ciclo(S); if (!S.tal) S.tal = { l: [], p: Math.min(12, 1 + Math.floor(MC().tot(S, 'j') / 6)), x: 0 }; if (!S.rival && (S.season > 1 || S.done.rivalFim)) criaRival(S);
     const nomes = new Map(S.clubs.map(c => [c.nome, c]));
     for (const c of D.CLUBS) { const v = nomes.get(c.nome); if (!v) S.clubs.push({ ...c, id: S.clubs.some(x => x.id === c.id) ? c.id + '2' : c.id }); else if ((v.lg === 'SUL' || v.lg === 'EUR') && v.lg !== c.lg) v.lg = c.lg; }
     return S;
   }
+  /* mando na copa: o contrário do jogo de liga que vem logo antes */
+  function mandoCopa(S, k) {
+    const c = S.cups && S.cups[k]; if (!c || !c.alive || !S.fix) return; const l = c.left.at(-1), i = l.indexOf(S.clubId); if (i < 0 || l.length < 2) return; let o = c.left.length - 1 + 4 - Math.log2(c.left[0].length), w = 0; for (; w < SEQ.length; w++) if (SEQ[w] === k && !o--) break;
+    const r = SEQ.slice(0, w).filter(x => x === 'L').length - 1, g = S.fix[Math.max(0, Math.min(r, S.fix.length - 1))].find(x => x.includes(S.clubId)); if (g && (i % 2 === 0) === (g[0] === S.clubId)) { [l[i], l[i ^ 1]] = [l[i ^ 1], l[i]]; }
+  }
+  /* carreiras salvas com a tabela antiga: os jogos que faltam passam a alternar casa e fora */
+  function acertaMando(S) {
+    if (S.mando || !S.fix || !S.fix.length) return; const r0 = round(S), me = S.clubId, meu = g => g.find(x => x.includes(me)); let nv = S.fix.map((g, r) => g.map((p, i) => { const [a, b] = (r + i) % 2 ? p : [p[1], p[0]]; return (i || r) % 2 ? [a, b] : [b, a]; })); const u = r0 && meu(S.fix[r0 - 1]), p = nv[r0] && meu(nv[r0]); if (u && p && (u[0] === me) === (p[0] === me)) nv = nv.map(g => g.map(q => [q[1], q[0]]));
+    S.fix = S.fix.map((g, r) => r < r0 ? g : nv[r]); const m = {}; for (const g of S.fix) { const x = meu(g); if (x) m[x[0] === me ? x[1] : x[0]] = x[0] === me ? 1 : 0; } S.mando = { c: me, m }; for (const k in S.cups) mandoCopa(S, k);
+  }
   function newSeason(S, first) {
     if (!first) { S.season++; S.year++; S.age++; }
     S.week = 0; S.ritmo = 0; S.stats = { j: 0, g: 0, a: 0, nota: 0, am: 0, z: 0 }; S.results = []; S.r.energia = 90; S.yellow = 0;
-    S.rafa.gols = 0; S.art = {}; S.rod = null; const ids = inLg(S, club(S).lg).map(c => c.id).sort(() => Math.random() - .5), n = ids.length;
+    S.rafa.gols = 0; S.art = {}; S.rod = null; let ids = inLg(S, club(S).lg).map(c => c.id).sort(() => Math.random() - .5); const n = ids.length;
     // turno e returno pelo método do círculo
-    const rot = ids.slice(1), rounds = []; for (let r = 0; r < n - 1; r++) { const l = [ids[0], ...rot], g = []; for (let i = 0; i < n / 2; i++) g.push((r + i) % 2 ? [l[i], l[n - 1 - i]] : [l[n - 1 - i], l[i]]); rounds.push(g); rot.unshift(rot.pop()); }
-    S.fix = rounds.slice(0, 19); S.table = Object.fromEntries(ids.map(i => [i, { p: 0, j: 0, v: 0, gp: 0, gc: 0 }]));
+    const gira = ids => { const rot = ids.slice(1), rounds = []; for (let r = 0; r < n - 1; r++) { const l = [ids[0], ...rot], g = []; for (let i = 0; i < n / 2; i++) g.push((i || r) % 2 ? [l[i], l[n - 1 - i]] : [l[n - 1 - i], l[i]]); rounds.push(g); rot.unshift(rot.pop()); } return rounds.slice(0, 19); };
+    /* quem recebeu você no ano passado agora visita: entre vários sorteios, fica o que mais inverte o mando */
+    const mapa = f => { const o = {}; for (const g of f) { const x = g.find(q => q.includes(S.clubId)); if (x) o[x[0] === S.clubId ? x[1] : x[0]] = x[0] === S.clubId ? 1 : 0; } return o; }, ant = S.mando && S.mando.c === S.clubId ? S.mando.m : null; let bom = -1; S.fix = null; for (let k = 0; k < (ant ? 30 : 1); k++) { const f = gira(ids), m = mapa(f); let v = 0; if (ant) for (const o in m) if (ant[o] === 1 - m[o]) v++; if (v > bom) { bom = v; S.fix = f; } ids = ids.slice().sort(() => Math.random() - .5); } S.mando = { c: S.clubId, m: mapa(S.fix) }; S.table = Object.fromEntries(ids.map(i => [i, { p: 0, j: 0, v: 0, gp: 0, gc: 0 }]));
     const lg = club(S).lg, L = LEAGUES[lg], me = S.clubId; S.cups = { N: null, I: null };
     const par = Object.keys(LEAGUES).find(k => LEAGUES[k].sub === lg) || LEAGUES[lg].sub, pool = S.clubs.filter(c => c.id !== me && (c.lg === lg || c.lg === par)).map(c => [c, c.lvl + rnd(0, 14)]).sort((a, b) => b[1] - a[1]).slice(0, Math.min(15, ids.length < 16 ? 7 : 15)).map(x => x[0].id);
     S.cups.N = cup(L.copa, [me, ...pool]);
     const q = S.intl[me]; if (q) { const eu = L.cont === 'EU', src = S.clubs.filter(c => c.id !== me && (eu ? LEAGUES[c.lg] && LEAGUES[c.lg].cont && LEAGUES[c.lg].intl || c.lg === 'EUR' : lg === 'SAU' ? c.lg === 'SAU' : c.lg === 'SUL' || c.lg === 'A' || c.lg === 'ARG')), top = /Libert|Champions/.test(q); const l = src.map(c => [c, (top ? c.lvl : -Math.abs(c.lvl - (eu ? 79 : 71))) + rnd(0, 7)]).sort((a, b) => b[1] - a[1]).slice(0, lg === 'SAU' ? 7 : 15).map(x => x[0].id); S.cups.I = cup(q, [me, ...l]); }
-    S.wc = null; S.done.week = null; if (!first) { if (!S.rival) criaRival(S); else { S.rival.club = null; S.rival.moveu = 0; S.rival.dif = rnd(-2, 3); } }
-    CT().garante(S); CP().comeco(S);
+    for (const k in S.cups) mandoCopa(S, k); S.wc = null; S.done.week = null; if (!first) { if (!S.rival) criaRival(S); else { S.rival.club = null; S.rival.moveu = 0; S.rival.dif = rnd(-2, 3); } }
+    CT().garante(S); CP().comeco(S); S.dt = null; CP().ciclo(S);
   }
   /* o rival (Nando): sai do seu clube na primeira temporada e volta sempre do outro lado. resp vai de -100 (guerra) a 100 (respeito); time = virou companheiro */
   function criaRival(S) { const m = S.mem; S.rival = { club: null, d: 0, v: 0, p: 0, dif: rnd(-1, 2), moveu: 0, novo: 0, resp: ({ paz: 20, defendeu: 35, duelo: -15 }[m.nandoFim] || 0) + (m.nando === 'guerra' ? -15 : m.nando2 ? 10 : 0) }; }
@@ -88,19 +99,20 @@ const Career = (() => {
   const cup = (nome, l) => ({ nome, alive: true, won: false, left: [l.sort(() => Math.random() - .5)] }); // 16 ou 8 times
   const count = (S, k) => SEQ.slice(0, S.week).filter(x => x === k).length;
   const rounds = S => S.fix.length, round = S => count(S, 'L');
-  const kind = S => S.wc ? 'W' : S.ex ? 'E' : SEQ[S.week];
+  const kind = S => S.wc || S.dt && !S.ex ? 'W' : S.ex ? 'E' : SEQ[S.week];
   const stage = (S, k) => count(S, k) - (4 - Math.log2(S.cups[k].left[0].length)); // copas menores começam mais tarde
   const has = S => { const k = SEQ[S.week]; return k === 'L' ? round(S) < rounds(S) : !!(S.cups[k] && S.cups[k].alive && stage(S, k) >= 0); };
   const faseCup = (S, k, st) => FASE[st + 4 - Math.log2(S.cups[k].left[0].length)];
   const BR = { id: 'N', nome: 'Brasil', sig: 'BRA', lvl: 88, c1: '#ffdf00', c2: '#0a7d45' };
   /* condições do jogo: sempre as mesmas para a mesma semana, então dá para avisar antes */
   function clima(S, m) {
-    const h = (Math.imul(S.season * 131 + S.week * 37 + S.results.length * 17 + (S.wc ? S.wc.i * 53 + 7 : 0) + m.opp.nome.length * 7 + 11, 2654435761) >>> 0) % 100, chuva = h < 10 ? 1 : h < 27 ? .55 : 0, casa = m.k === 'W' || m.neutro ? null : !!m.home, dono = m.home ? m.my : m.opp, pub = clamp(.28 + (dono.lvl - 55) / 90 + (m.big ? .3 : 0) + (m.k === 'L' ? 0 : .08), .15, 1);
+    const h = (Math.imul(S.season * 131 + S.week * 37 + S.results.length * 17 + (S.wc ? S.wc.i * 53 + 7 : 0) + m.opp.nome.length * 7 + 11, 2654435761) >>> 0) % 100, chuva = h < 10 ? 1 : h < 27 ? .55 : 0, casa = m.k === 'W' && !m.elim || m.neutro ? null : !!m.home, dono = m.home ? m.my : m.opp, pub = clamp(.28 + (dono.lvl - 55) / 90 + (m.big ? .3 : 0) + (m.k === 'L' ? 0 : .08), .15, 1);
     return { chuva, casa, pub, calma: clamp(.2 + S.r.moral / 230 + (S.age - 17) * .035, 0, 1), txt: [chuva === 1 ? 'Chuva forte: a bola desliza e é fácil escorregar' : chuva ? 'Chuva fraca: a bola corre mais no gramado' : '', casa === null ? '' : pub > .62 ? (casa ? 'Casa cheia empurrando o seu time' : 'Estádio cheio contra você') : ''].filter(Boolean) };
   }
   function match(S) { const m = jogo1(S), r = m && m.k !== 'W' && rival(S); if (r && r.club === m.opp.id) m.duelo = forcaRival(S); return m; } // próximo jogo do usuário
   function jogo1(S) {
     const me = S.clubId, k = kind(S);
+    if (k === 'W' && !S.wc) return CP().jogoEli(S, BR);
     if (k === 'W') { const n = NAC.find(x => x.nome === S.wc.opp[S.wc.i]), g = S.wc.i < 3; return { k, grupo: g, comp: S.wc.nome, fase: g ? `Fase de grupos, jogo ${S.wc.i + 1} de 3` : S.wc.fases[S.wc.i - 3], home: true, opp: { id: 'N', ...n }, my: BR, big: true }; }
     if (k === 'E') return CP().jogo(S); if (S.week >= SEQ.length) return null;
     if (k === 'L') { const r = round(S), g = S.fix[r].find(x => x.includes(me)), home = g[0] === me; return { k, comp: league(S).nome, fase: `${r + 1}ª rodada de ${rounds(S)}`, home, opp: club(S, home ? g[1] : g[0]), my: club(S), big: r === rounds(S) - 1 }; }
@@ -111,6 +123,7 @@ const Career = (() => {
     if (!m) return null; const d = (n, t, s, taca = null) => ({ n, t, s, taca });
     if (m.fase === 'Final') return d(3, 'Grande final', 'Quem vencer levanta a taça', m.comp);
     if (m.fase === 'Semifinal') return d(2, 'Semifinal', 'Só um dos dois chega à final');
+    if (m.elim) { const p = CP().lugar(S), r = S.eli.r; return r === 17 && p > 3 ? d(3, 'Vaga na Copa', 'Última rodada: é hoje que o Brasil carimba ou perde o passaporte') : r >= 12 && p > 4 ? d(2, 'Vaga na Copa em jogo', `Brasil em ${p}º, e só seis vão direto`) : m.opp.nome === 'Argentina' ? d(2, 'Superclássico das Américas', 'Brasil e Argentina valendo ponto') : d(1, 'Dia de Seleção', `Brasil em ${p}º nas Eliminatórias`); }
     if (m.k === 'W') return m.grupo ? S.wc.i === 0 ? d(1, 'A estreia', `O Brasil começa a ${m.comp}`) : S.wc.i === 2 && S.wc.pts < 4 ? d(2, 'Última rodada do grupo', 'Hoje se decide quem segue') : null : d(2, m.fase, 'Quem perder volta para casa');
     if (m.k === 'L') {
       const tb = standings(S), i = tb.findIndex(t => t.id === S.clubId), rest = rounds(S) - round(S), max = rest * 3, L = LEAGUES[club(S).lg], cima = Object.values(LEAGUES).find(x => x.sub === club(S).lg), eu = tb[i], falta = rest === 1 ? 'Última rodada' : `Faltam ${rest} rodadas`;
@@ -217,22 +230,22 @@ const Career = (() => {
     S.ult1 = { k: m.k, comp: m.comp, fase: m.fase, my: m.my.id, opp: m.opp.id, on: m.opp.nome, s: score, pen: pens, au: [meus, deles], home: m.home, n: played ? +res.rating.toFixed(1) : null, g: res.st.goals, a: res.st.assists, d: res.st.saves || 0, big: m.big ? 1 : 0 };
     if (m.k === 'L') { const g = S.fix[round(S)], J = []; g.forEach(([a, b]) => { let x, y, p, q; if (a === S.clubId) { [x, y, p, q] = [score[0], score[1], meus, deles]; } else if (b === S.clubId) { [x, y, p, q] = [score[1], score[0], deles, meus]; } else { x = pois(lambda(club(S, a).lvl, club(S, b).lvl, 1)); y = pois(lambda(club(S, b).lvl, club(S, a).lvl, 0)); p = autores(S, a, x); q = autores(S, b, y); } addTable(S, a, b, x, y); marca(S, a, p); marca(S, b, q); J.push([a, b, x, y, p, q]); }); S.rod = { n: round(S) + 1, y: S.year, j: J }; }
     if (m.k === 'N' || m.k === 'I') { const c = S.cups[m.k]; playCup(S, m.k, pass); if (!pass) { c.alive = false; notes.push(m.fase === 'Final' ? `Vice: ${m.comp}` : `Eliminação: ${m.comp}`); } else if (m.fase === 'Final') { c.won = true; title(S, m.comp, S.clubId, m.k); notes.push(`Título: ${m.comp}`); } else notes.push(`Classificação para a próxima fase: ${m.comp}`); }
-    if (m.k === 'W') { const w = S.wc; w.i++; if (m.grupo) { w.pts += won ? 3 : lost ? 0 : 1; if (w.i === 3) { if (w.pts >= 4 || (w.pts === 3 && Math.random() < .5)) notes.push(`O Brasil passou de fase com ${w.pts} pontos`); else { w.over = true; notes.push(`O Brasil caiu na fase de grupos com ${w.pts} pontos`); } } } else if (!pass) { w.over = true; notes.push(`O Brasil está fora: ${w.nome}`); } else if (w.i === 3 + w.fases.length) { w.over = true; w.won = true; title(S, w.nome, 'BRA', 'W'); notes.push(`Brasil campeão: ${w.nome}`); } }
+    if (m.elim) notes.push(...CP().andaEli(S, score)); else if (m.k === 'W') { const w = S.wc; w.i++; if (m.grupo) { w.pts += won ? 3 : lost ? 0 : 1; if (w.i === 3) { if (w.pts >= 4 || (w.pts === 3 && Math.random() < .5)) notes.push(`O Brasil passou de fase com ${w.pts} pontos`); else { w.over = true; notes.push(`O Brasil caiu na fase de grupos com ${w.pts} pontos`); } } } else if (!pass) { w.over = true; notes.push(`O Brasil está fora: ${w.nome}`); } else if (w.i === 3 + w.fases.length) { w.over = true; w.won = true; title(S, w.nome, 'BRA', 'W'); notes.push(`Brasil campeão: ${w.nome}`); } }
     if (m.k === 'E') { const e = CP().anda(S, m, won, lost, pass); notes.push(...e.n); if (e.taca) title(S, m.comp, S.clubId, m.tipo); }
-    notes.push(...RC().avisa(S, m, rec0)); tick(S); if (!'WE'.includes(m.k)) advance(S); if (res.pro) notes.unshift(`Jogo decidido ${pens === null ? 'na prorrogação' : 'depois da prorrogação'}`); return { notes, pass, pens, duelo, tal, selo: m.k === 'L' ? selou(S) : null };
+    notes.push(...RC().avisa(S, m, rec0)); tick(S); if (!'WE'.includes(m.k)) { advance(S); notes.push(...CP().dataFifa(S)); } notes.push(...MC().confere(S)); if (res.pro) notes.unshift(`Jogo decidido ${pens === null ? 'na prorrogação' : 'depois da prorrogação'}`); return { notes, pass, pens, duelo, tal, selo: m.k === 'L' ? selou(S) : null };
   }
   function title(S, nome, cid, k) { S.titles.push({ nome, k, year: S.year, club: cid, rafa: cid !== 'BRA' && S.rafa.club === cid }); fx(S, { torcida: 12, fama: 6, moral: 15, vestiario: 6 }); }
   function tick(S) { const T = k => CT().tem(S, k); S.money = Math.max(0, S.money + S.salary + MC().renda(S) + CT().semana(S)); if (T('assessor')) S.r.fama = Math.min(100, S.r.fama + .3); fx(S, { energia: T('nutri') ? 14 : 11, familia: T('casa') ? -.6 : -1.2, vestiario: -.45, davi: -.3 }); S.r.moral += (58 - S.r.moral) * .04; const teto = LEAGUES[club(S).lg].eu ? 100 : { B: 30, A: 58, POR: 75, SAU: 62 }[club(S).lg] || 45; if (S.r.fama > teto) S.r.fama -= (S.r.fama - teto) * .12; }
-  function playCup(S, k, pass) { const c = S.cups[k], l = c.left.at(-1), n = []; for (let i = 0; i < l.length; i += 2) { const a = l[i], b = l[i + 1]; if (a === S.clubId || b === S.clubId) n.push(pass ? S.clubId : a === S.clubId ? b : a); else n.push(Math.random() < 1 / (1 + Math.exp((club(S, b).lvl - club(S, a).lvl) * .12)) ? a : b); } c.left.push(n); }
+  function playCup(S, k, pass) { const c = S.cups[k], l = c.left.at(-1), n = []; for (let i = 0; i < l.length; i += 2) { const a = l[i], b = l[i + 1]; if (a === S.clubId || b === S.clubId) n.push(pass ? S.clubId : a === S.clubId ? b : a); else n.push(Math.random() < 1 / (1 + Math.exp((club(S, b).lvl - club(S, a).lvl) * .12)) ? a : b); } c.left.push(n); if (pass) mandoCopa(S, k); }
   function advance(S) { S.week++; while (S.week < SEQ.length && !has(S)) S.week++; }
   const over = S => S.week >= SEQ.length;
   /* o que vem depois deste jogo: segue a liga, abre o Mundial, abre a Copa ou fecha o ano */
-  function segue(S) { if (S.ex) return 'joga'; if (S.wc) return S.wc.over ? 'fim' : 'joga'; if (!over(S)) return 'liga'; if (CP().mundial(S)) return 'mundial'; if (called(S)) { startWC(S); return 'copa'; } return 'fim'; }
+  function segue(S) { if (S.ex || S.dt) return 'joga'; if (S.wc) return S.wc.over ? 'fim' : 'joga'; if (!over(S)) return 'liga'; if (CP().mundial(S)) return 'mundial'; if (called(S)) { startWC(S); return 'copa'; } return 'fim'; }
 
-  const torneio = S => S.year % 4 === 2 ? 'Copa do Mundo' : S.year % 4 === 0 ? 'Copa América' : null;
+  const torneio = S => S.year % 4 === 2 ? CP().temCopa(S) ? 'Copa do Mundo' : null : S.year % 4 === 0 ? 'Copa América' : null;
   function called(S) { return torneio(S) && !S.wcDone && ovr(S) >= (torneio(S) === 'Copa do Mundo' ? 73 : 71) && S.r.fama >= 30 && S.out < 3; }
   function startWC(S) {
-    const nome = torneio(S), am = nome === 'Copa América'; S.wcDone = S.year; S.out = 0; S.r.energia = 90; const l = NAC.filter(n => !am || 'SC'.includes(n.conf)).sort(() => Math.random() - .5);
+    const nome = torneio(S), am = nome === 'Copa América'; S.wcDone = S.year; S.out = 0; S.r.energia = 90; const semVaga = am ? [] : CP().foraDaCopa(S), l = NAC.filter(n => (!am || 'SC'.includes(n.conf)) && !semVaga.includes(n.nome)).sort(() => Math.random() - .5);
     const g = [], conf = {}; for (const n of l) if (g.length < 3 && (am || (n.conf !== 'S' && !(conf[n.conf]))) && (g.length || n.lvl < 86)) { conf[n.conf] = 1; g.push(n); } // rivais do grupo de continentes diferentes na Copa
     const mata = l.filter(n => !g.includes(n)).map(n => [n, n.lvl + rnd(0, 12)]).sort((a, b) => b[1] - a[1]).slice(0, am ? 3 : 5).map(x => x[0]).sort((a, b) => a.lvl - b.lvl + rnd(-4, 4));
     S.wc = { nome, i: 0, pts: 0, fases: am ? FASE.slice(1) : ['Segunda fase', ...FASE], opp: [...g, ...mata].map(n => n.nome) }; if (!am) S.mem.copa = (S.mem.copa || 0) + 1;
@@ -262,7 +275,7 @@ const Career = (() => {
     for (const c of S.clubs) { if (!LEAGUES[c.lg]) continue; const [a, b] = LEAGUES[c.lg].r; c.lvl = clamp(c.lvl + rnd(-1.6, 1.6) + (c.id === S.clubId ? 1 + (pos <= 3 ? 1 : 0) + (ovr(S) - c.lvl) * .06 : 0), a, b); c.lvl = Math.round(c.lvl * 10) / 10; }
     S.rafa.ovr = clamp(S.rafa.ovr + rnd(3, 6) * (S.season < 5 ? 1.15 : S.season < 9 ? .45 : -.1), 50, 93);
     if (S.age >= 31) for (const k in S.attrs) S.attrs[k] -= (k === 'rit' || k === 'fis' ? 1.7 : .7) * (S.age - 29) / 3;
-    S.review = { ...rec, metas, selec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, joga, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
+    S.review = { ...rec, patro: MC().vira(S), metas, selec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, joga, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
   }
   /* o que cada clube exige para contratar: um geral mínimo ligado ao nível do elenco dele, que sobe ou desce conforme notas, idade, vitrine, ambiente e carência na posição. Nada disso passa por cima do limite duro */
   const carente = (S, c) => { let h = 7; for (const k of c.id + S.year + (POS[S.pos].gk ? 'G' : S.pos)) h = (h * 31 + k.charCodeAt(0)) >>> 0; return (h >>> 5) % 100 < 45; };
