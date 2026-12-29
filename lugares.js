@@ -83,6 +83,22 @@ Estudio.mais(({ T, M, box, pl, std, TX, chao, parede, cartaz, spot, hem, halo, c
     let t = 0; g.anda = d => { t += d; for (const h of lu) h.position.z = (h.z0 + t * h.v) % 44 - 22; g.position.y = sin(t * 9) * .004; }; hem(g, '#aebcdc', '#2b303c', .5); spot(g, '#ffe2b4', 16, [0, 2.4, 2.6], [0, .8, -.4], 1, 1); spot(g, '#9db8ff', 9, [-1.4, 2, 1.6], [.9, 1, -.2], .9); g.fundoCor = '#0a0e18'; g.expo = 1;
   };
 
+  /* avião no fim da tarde: corredor, bagageiros, poltronas e janelas redondas com as nuvens passando */
+  CEN.aviao = (g, o) => {
+    const L = 11, cz = -1.4, cl = std({ color: '#e6e8ea' }), ci = std({ color: '#c3c8ce' }), es = std({ color: '#3a4350' }); chao(g, std({ map: TX.tecido('#39414f') }), 3.4, L).position.z = cz; M(box(.6, .02, L), std({ map: TX.tecido('#2a303b') }), 0, .01, cz, g, 2);
+    const arr = (q, w, h, r) => { q.moveTo(-w + r, -h); q.lineTo(w - r, -h); q.quadraticCurveTo(w, -h, w, -h + r); q.lineTo(w, h - r); q.quadraticCurveTo(w, h, w - r, h); q.lineTo(-w + r, h); q.quadraticCurveTo(-w, h, -w, h - r); q.lineTo(-w, -h + r); q.quadraticCurveTo(-w, -h, -w + r, -h); return q; }, mol = arr(new T.Shape(), .3, .38, .2); mol.holes.push(arr(new T.Path(), .2, .28, .16)); const gm = new T.ShapeGeometry(mol, 6), cm = std({ color: '#f6f7f8' });
+    const pinta = cartaz(1.6, .6, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4f86c2'); gr.addColorStop(.55, '#a9cbe6'); gr.addColorStop(1, '#f3d3a8'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff'; for (const [a, c, r] of [[.12, .72, .16], [.22, .78, .2], [.34, .74, .13], [.62, .46, .09], [.7, .5, .12], [.84, .84, .18]]) { x.beginPath(); x.ellipse(a * w, c * h, r * h * 1.7, r * h * .7, 0, 0, 7); x.fill(); } }, 1); pinta.map.wrapS = T.RepeatWrapping; pinta.map.repeat.set(.32, 1);
+    for (const s of [-1, 1]) {
+      M(box(.1, 2.2, L), cl, s * 1.66, 1.1, cz, g, 0); M(box(.03, .05, L), luz('#ffe9c8'), s * 1.03, 1.94, cz, g, 0);
+      for (let i = 0; i < 8; i++) { const z = 2.6 - i * .94, c = M(pl(.48, .62), pinta, s * 1.6, 1.28, z, g, 0), f = M(gm, cm, s * 1.59, 1.28, z, g, 0); c.rotation.y = f.rotation.y = -s * PI / 2; }
+      for (let i = 0; i < 8; i++) { const z = 3.2 - i * 1.32; const b = M(box(.62, .4, 1.26), cl, s * 1.32, 2.2, z, g, 0); b.rotation.z = s * .12; M(box(.02, .05, .3), ci, s * 1.0, 2.1, z, g, 0); }
+    }
+    const t0 = M(pl(3.4, L), ci, 0, 2.52, cz, g, 0); t0.rotation.x = PI / 2; parede(g, cl, 3.4, 2.6, 0, -6.8, 0); parede(g, cl, 3.4, 2.6, 0, 3.9, PI); M(box(.8, 1.9, .04), std({ color: '#566377' }), 0, .95, -6.74, g, 0);
+    placa(g, 0, 2.18, -6.72, 1.1, .26, (x, w, h) => { x.fillStyle = '#10151d'; x.fillRect(0, 0, w, h); texto(x, 'APERTEM OS CINTOS', w / 2, h * .72, h * .56, '#ffb347'); }, .9);
+    const te = std({ map: TX.tecido('#34507a') }), en = std({ color: '#eef0f2' }), tl = luz('#5c86b8'); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const z = .06 - i * 1.32, q = new T.Group(); M(box(1, .16, .56), te, 0, .4, 0, q); M(box(1, .9, .16), te, 0, .84, -.32, q); M(box(.86, .22, .18), en, 0, 1.24, -.32, q); M(box(.9, .32, .1), es, 0, .16, 0, q); for (const a of [-.52, .52]) M(box(.08, .07, .5), es, a, .64, .02, q, 0); q.position.set(s * 1.1, 0, z); g.add(q); }
+    let t = 0; g.anda = d => { t += d; pinta.map.offset.x = t * .035 % 1; g.position.y = sin(t * 1.3) * .006 + sin(t * 11) * .0015; }; hem(g, '#fff1dc', '#5a6070', .75); spot(g, '#ffe2b4', 16, [0, 2.4, 2.6], [0, .8, -.4], 1, 1); spot(g, '#ffd09a', 12, [-1.5, 1.9, 1.8], [.9, 1, -.2], .9); g.fundoCor = '#a9c6de'; g.expo = .95;
+  };
+
   /* quarto de hotel na véspera: duas camas, abajur e a cidade na janela */
   CEN.hotel = (g, o) => {
     const k = c1(o); chao(g, std({ map: TX.tecido('#6a4a4a') }), 9, 8); const z0 = sala(g, 9, 7, 2.9, '#a08b78', '#d8cfc0'); M(box(9, .1, .05), std({ color: '#5b3d2c' }), 0, .05, z0 + .03, g, 0); const md = std({ map: TX.madeira('#5b3d2c') }), le = std({ color: '#f0ece2' });

@@ -34,22 +34,31 @@ const Narrador = (() => {
   const cola = c => eu && eu.dados && EMENDA[c] && (c.endsWith('dg1') || M && M.meu) && (eu.f || !ELA.includes(c)) ? { corte: EMENDA[c], dados: eu.dados.slice(0), g: Math.pow(10, NOMES[eu.k] / 20) } : null;
   function prepara(S, m) { const e = ESTILO[Marcas.emissora(S, m).cls]; if (ligado()) { pega(e); chama(S); } return e; }
 
+  /* falas de lance ficam decodificadas antes de precisar, para sair no mesmo instante da jogada */
+  const pronta = new Map(), RAPIDA = ['de1', 'de2', 'fo1', 'fo2', 'tr1', 'tr2', 'gs1', 'gs2', 'dr1', 'dr2', 'ro1', 'cc1', 'dg1', 'pn3', 'pn4'];
+  const dados = c => { let p = pronta.get(c); if (p) { pronta.delete(c); pronta.set(c, p); return p; } p = baixa(c).then(b => typeof Som.decod === 'function' ? Som.decod(b) || Promise.reject(0) : b); p.catch(() => pronta.delete(c)); pronta.set(c, p); if (pronta.size > 26) pronta.delete(pronta.keys().next().value); return p; };
+  const aquece = l => { if (!ligado() || !est || typeof Som.decod !== 'function') return; for (const k of l) if (DB[est][k]) dados(`${est}-${k}`).catch(() => { }); };
+
   /* ---------- voz: uma fala por vez; a mais importante corta a menor, e as outras esperam ou se perdem ---------- */
   function cala(s = .08) { fila = []; if (atual) { const a = atual; atual = null; vez++; if (a.som) a.som.para(s); ultimo = agora(); } }
   async function solta(c, pri) {
     if (atual && atual.som) atual.som.para(.1); ult = c; const n = ++vez, a = atual = { c, pri, t: agora() }, nome = cola(c); usos.set(c, (usos.get(c) || 0) + 1); if (M) M.ditas.push(c);
     try {
-      const b = await baixa(c); if (n !== vez) return; if (agora() - a.t > (M ? 1.6 : 4)) throw 0; /* chegou tarde demais para o lance */
+      const b = await dados(c); if (n !== vez) return; if (agora() - a.t > (M ? pri >= 5 ? .9 : .45 : 4)) throw 0; /* chegou tarde demais para o lance */
       const som = await Som.fala(b, Math.pow(10, DB[c.slice(0, 3)][c.slice(4)][0] / 20), () => { if (atual === a) { atual = null; ultimo = agora(); anda(); } }, () => n === vez, nome); if (n !== vez) { if (som) som.para(.02); return; } if (!som) throw 0; a.som = som;
     } catch { if (atual === a) { atual = null; anda(); } }
   }
-  function anda() { const t = agora(); fila = fila.filter(q => q.ate > t); if (!atual && fila.length) { const q = fila.shift(); solta(q.c, q.pri); } }
+  function anda() { const t = agora(); fila = fila.filter(q => q.ate > t && (!q.vale || q.vale())); if (!atual && fila.length) { const q = fila.shift(); solta(q.c, q.pri); } }
   /* l: códigos possíveis; vai a que menos tocou, sem repetir a anterior */
-  function fala(l, pri, espera = 0) {
+  /* a fala do gol é longa: depois de 5 segundos ela já cede a vez ao próximo lance */
+  const forca = a => a.pri >= 5 && agora() - a.t > 5 ? 3 : a.pri;
+  /* LANCE: defesa, bola fora e trave cortam qualquer comentário. Quem espera na fila some se o momento passar (vale) */
+  const LANCE = 4.2;
+  function fala(l, pri, espera = 0, vale = null) {
     if (!ligado() || !est) return false; l = [].concat(l).map(k => k.length > 4 ? k : `${est}-${k}`).filter(k => DB[k.slice(0, 3)][k.slice(4)] !== undefined); if (!l.length) return false;
     if (l.length > 1) l = l.filter(k => k !== ult); else if (l[0] === ult && pri < 4) return false; const t = agora(), min = Math.min(...l.map(k => usos.get(k) || 0)), c = l.filter(k => (usos.get(k) || 0) === min).sort(() => Math.random() - .5)[0];
-    if (pri < 4 && M && M.quando[c] && t - M.quando[c] < 35) return false; if (!espera && pri < 4 && t - ultimo < (pri < 3 ? 2.4 : .9)) return false;
-    if (atual && !((pri > atual.pri || pri === 5) && !espera)) { if (!espera) return false; fila.push({ c, pri, ate: t + espera }); fila.sort((a, b) => b.pri - a.pri); } else { if (!espera) fila = fila.filter(q => q.pri >= 5); solta(c, pri); }
+    if (pri < 5 && pri !== 4 && M && M.quando[c] && t - M.quando[c] < (pri === LANCE ? 14 : 35)) return false; if (!espera && pri < 4 && t - ultimo < (pri < 3 ? 2 : .3)) return false;
+    if (atual && !(pri > forca(atual) && (pri >= 4 || !espera) || pri === 5 && !espera)) { if (!espera) return false; fila.push({ c, pri, vale, ate: t + espera }); fila.sort((a, b) => b.pri - a.pri); } else { if (!espera) fila = fila.filter(q => q.pri >= 5); solta(c, pri); }
     if (M) M.quando[c] = t; return true;
   }
 
@@ -62,7 +71,7 @@ const Narrador = (() => {
   /* ---------- partida ---------- */
   function entra(S, m, g, start) {
     est = prepara(S, m); const abriu = J === chave(S, m); J = null; if (!abriu) cala();
-    M = { S, m, g, start, abriu, ditas: [], quando: {}, chute: null, pen: null, cobra: '', atras: 0, ant: [...g.score], an: 0, tq: 0, canto: null, anU: [], vaz: 0 }; if (g.score[0] < g.score[1]) M.atras = 1; return M;
+    M = { S, m, g, start, abriu, ditas: [], quando: {}, chute: null, pen: null, cobra: '', atras: 0, ant: [...g.score], an: 0, tq: 0, canto: null, anU: [], vaz: 0 }; if (g.score[0] < g.score[1]) M.atras = 1; aquece(RAPIDA); return M;
   }
   function comeca() { const c = COMP[M.m.comp]; if (M.start > 0) return fala(['an1', 'an2'], 2); if (M.abriu || !c) fala('in1', 4, 4); else fala([c], 4); }
   const CANTO = { ver: 'tr2', noi: 'tr2', lin: 'tr2', arq: 'tr1', cha: 'tr2' }, POSTE = { ver: ['tr1'], noi: ['tr1'], lin: ['tr1'], arq: ['tr1', 'tr2'], cha: ['tr1', 'tr2'] }, CONTRA = { ver: 'gn1', arq: 'gn2', cha: 'gn1', noi: 'gn2', lin: 'gn1' };
@@ -71,21 +80,21 @@ const Narrador = (() => {
     if (e.team) { M.atras = b > a ? 1 : M.atras; return fala(br ? (b > 1 ? 'gs2' : 'gs1') : est === 'cha' && g.o.casa === false ? 'gs2' : ['gs1', 'gs2'], 5); }
     let l; if (e.who === 'user') { const n = g.st.goals; l = n === 3 ? 'gh1' : pen ? 'pn2' : c && c.parada === 'falta' ? 'gt1' : c && c.tipo === 'cavadinha' ? 'gv1' : c && c.alto ? 'gb1' : n > 1 && sorte(n === 2 ? .75 : .5) ? 'gd1' : c && c.dist > 20 ? 'gf1' : c && (c.tipo === 'colocado' || c.tipo === 'fatiado') && sorte(.7) ? 'gc1' : ['gp1', 'gp2', 'gp3', 'gp4']; }
     else l = pen ? 'pn2' : e.who === 'own' ? CONTRA[est] : e.assist ? 'as1' : ['gn1', 'gn2'];
-    fala(l, 5); if (M.atras) { if (a === b) fala('pl1', 5, 12); else if (a === b + 1) { fala('pl2', 5, 12); M.atras = 0; } }
+    fala(l, 5); const tg = g.t, calmo = () => g.score[0] === a && g.score[1] === b && (g.mode !== 'play' || g.t - tg < 9); if (M.atras) { if (a === b) fala('pl1', 5, 12, calmo); else if (a === b + 1) { fala('pl2', 5, 12, calmo); M.atras = 0; } }
   }
   /* alto: bola na altura da cabeça */
   function lance(e, alto) {
     if (!M) return; const { g } = M, u = g.u, b = g.ball, br = est === 'ver', T = e.type;
     if (T === 'kick') { if (b.last === u && e.tipo !== 'toque' && e.tipo !== 'escapa') M.chute = { t: g.t, tipo: e.tipo, alto, parada: '', dist: Math.hypot((u.d > 0 ? Engine.W : 0) - u.x, Engine.CY - u.y) }; return; }
     if (T === 'batida') { if (M.chute) M.chute.parada = M.cobra; return; }
-    if (T === 'shot') { if (M.pen && M.pen.time === e.team) M.pen.t0 = g.t; return; }
+    if (T === 'shot') { if (!e.team) aquece(['gp1', 'gp2', 'gp3', 'gp4']); if (M.pen && M.pen.time === e.team) M.pen.t0 = g.t; return; }
     if (T === 'goal') return gol(e); const pen = M.pen && M.pen.t0 && g.t - M.pen.t0 < 4 ? M.pen : null;
-    if (T === 'save') { M.pen = null; if (e.mine) return fala(pen || sorte(.6) ? 'dg1' : ['de1', 'de2'], 3) || fala(['de1', 'de2'], 3); if (pen) return fala('pn3', 5); return sorte(/agarra|pes/.test(e.tipo) ? .3 : .85) && fala(['de1', 'de2'], 3); }
-    if (T === 'trave' && e.v > 4) return fala(est === 'cha' && e.team === 1 ? 'tr2' : b.z > 2 ? CANTO[est] : POSTE[est], 4);
-    if (T === 'miss') { M.pen = null; if (pen) return !pen.time || est === 'noi' ? fala('pn4', 5) : 0; return e.user && fala(['fo1', 'fo2'], 3); }
+    if (T === 'save') { M.pen = null; if (e.mine) return fala(pen || sorte(.6) ? 'dg1' : ['de1', 'de2'], LANCE) || fala(['de1', 'de2'], LANCE); if (pen) return fala('pn3', 5); return sorte(/agarra|pes/.test(e.tipo) ? .3 : .85) && fala(['de1', 'de2'], LANCE); }
+    if (T === 'trave' && e.v > 4) return fala(est === 'cha' && e.team === 1 ? 'tr2' : b.z > 2 ? CANTO[est] : POSTE[est], LANCE);
+    if (T === 'miss') { M.pen = null; if (pen) return !pen.time || est === 'noi' ? fala('pn4', 5) : 0; return e.user && fala(['fo1', 'fo2'], LANCE); }
     if (T === 'pen') { M.pen = { time: e.team, t0: 0 }; if (e.card === 'vermelho') fala('cv1', 5); return !(br && e.team) && fala('pn1', 4, e.card === 'vermelho' ? 6 : 0); }
     if (T === 'foul') return e.card === 'vermelho' ? fala('cv1', 5) : e.card ? sorte(.8) && fala('ca1', 3) : sorte(.3) && fala('fa1', 2);
-    if (T === 'cobra') { if (e.user) M.cobra = e.tipo; if (e.tipo === 'escanteio') return sorte(.6) && fala('es1', 2, 2); return e.tipo === 'falta' && !e.team && fala('fp1', 3, 3); }
+    if (T === 'cobra') { if (e.user) M.cobra = e.tipo; if (e.tipo === 'escanteio') return sorte(.6) && fala('es1', 2, .7); return e.tipo === 'falta' && !e.team && fala('fp1', 3, .9); }
     if (T === 'drible' && e.user) return sorte(.55) && fala(['dr1', 'dr2'], 2); if (T === 'fintachute' && e.n) return sorte(.8) && fala('fk1', 2); if (T === 'tackle' && e.user) return sorte(.5) && fala('ro1', 2);
     if (T === 'half') return fala('te1', 4, 5);
     if (T === 'cobranca') { M.pen = null; return sorte(.7) && (e.ok ? !e.team && fala('pn2', 4) : fala(e.mine ? 'dg1' : 'pn3', 4)); } if (g.serie && T !== 'end') return;
@@ -94,9 +103,9 @@ const Narrador = (() => {
   /* o que não vem do motor como lance: chance clara, escanteio dos outros, reta final e os comentários de jogo parado */
   function passo(dt) {
     anda(); if (!M || (M.tq += dt) < .2) return; const d = M.tq, { g } = M, u = g.u, b = g.ball, [a, c] = g.score; M.tq = 0; if (g.over) return; if (M.pen && M.pen.t0 && g.t - M.pen.t0 > 4) M.pen = null;
-    const n = g.mode === 'wait' && g.next && g.next.type === 'corner' ? g.next : null; if (n && n !== M.canto && !n.team && !g.o.cobra && sorte(.5)) fala('es1', 2, 2); M.canto = n;
-    if (g.min >= 84 && !M.reta && g.mode === 'play') { M.reta = 1; if (est === 'ver' ? a - c === 1 : Math.abs(a - c) < 2) fala('te2', 3, 6); }
-    if (g.rv && !g.rv.off && !M.nando && g.t > 6 && g.mode === 'play') { M.nando = 1; fala('nf1', 3, 5); }
+    const n = g.mode === 'wait' && g.next && g.next.type === 'corner' ? g.next : null; if (n && n !== M.canto && !n.team && !g.o.cobra && sorte(.5)) fala('es1', 2, .7); M.canto = n;
+    if (g.min >= 84 && !M.reta && g.mode === 'play') { M.reta = 1; if (est === 'ver' ? a - c === 1 : Math.abs(a - c) < 2) fala('te2', 3, 4); }
+    if (g.rv && !g.rv.off && !M.nando && g.t > 6 && g.mode === 'play') { M.nando = 1; fala('nf1', 3, 1.5); }
     if (b.owner === u && u.r !== 'GOL' && g.mode === 'play' && !(g.charge > .2)) { const gx = u.d > 0 ? Engine.W : 0, ds = Math.hypot(gx - u.x, Engine.CY - u.y), l = g.ps.filter(p => p.team && !p.off && p.r !== 'GOL'); if (ds > 9 && ds < 25 && !l.some(p => ((p.x - u.x) * u.d > -.5 && Math.abs(p.y - u.y) < 7) || Math.hypot(p.x - u.x, p.y - u.y) < 2.4)) fala('cc1', 3); }
     M.vaz = atual ? 0 : M.vaz + d; if (M.vaz > 13 && M.an < 3 && g.min > 8 && g.min < 82 && g.mode === 'play' && !(Math.hypot((b.x < Engine.W / 2 ? 0 : Engine.W) - b.x, Engine.CY - b.y) < 24)) {
       const l = ['an1', 'an2', 'an3'].filter(k => !M.anU.includes(k) && !(k === 'an3' && est === 'ver' && !(g.mom > .15)) && !(k === 'an1' && est === 'lin' && a + c) && !(k === 'an3' && est === 'lin' && !(a + c)) && !(k === 'an2' && est === 'lin' && u.r === 'GOL')); M.vaz = 6; if (l.length && fala(l, 1)) { M.an++; M.anU.push(M.ditas.at(-1).slice(4)); } }

@@ -76,7 +76,7 @@ const Contrato = (() => {
   /* ---------- disputa da vaga ---------- */
   function vaga(S, m) {
     const c = m.my, F = EG().FORMAS[D().forma(c)], k = EG().vagaDe(S.pos, F).k, l = EL().de(c); let j = l[k]; if (j && S.rafa.club === c.id && j.nome === S.amigo) j = null; /* quem joga ali quando você não joga */
-    const s = S.r.tecnico + (C().ovr(S) - c.lvl) * 2.4 + (S.r.energia - 60) * .1 + ((S.mem.treino ?? 50) - 50) * .16 + PAPEL[garante(S).papel].s - (S.ritmo || 0) * .22 + (typeof Funcao !== 'undefined' ? Funcao : require('./funcao.js')).peso(S); return { s, corte: 42, nome: j ? j.nome : 'o outro jogador da posição', pc: Math.round(clamp(50 + (s - 42) * 1.5, 3, 97)) };
+    const s = S.r.tecnico + (C().ovr(S) - c.lvl) * 2.4 + (S.r.energia - 60) * .1 + ((S.mem.treino ?? 50) - 50) * .16 + PAPEL[garante(S).papel].s - (S.ritmo || 0) * .22 + (typeof Funcao !== 'undefined' ? Funcao : require('./funcao.js')).peso(S) + (typeof Pretemp !== 'undefined' ? Pretemp : require('./pretemp.js')).peso(S); return { s, corte: 42, nome: j ? j.nome : 'o outro jogador da posição', pc: Math.round(clamp(50 + (s - 42) * 1.5, 3, 97)) };
   }
 
   /* ---------- o que o dinheiro compra ---------- */

@@ -202,6 +202,7 @@ const Career = (() => {
   function activity(S, a) {
     if (a === 'treino') return treina(S, S.train, Math.round(rnd(36, 62))).fx;
     if (a === 'descanso') return fx(S, { energia: 28, moral: 2 });
+    if (a === 'familia' && !LG().junto(S).f) return fx(S, { familia: 6, moral: 3, energia: 7, davi: 2, ego: S.r.ego > 0 ? -3 : 0 }); // de longe, por chamada de vídeo
     if (a === 'familia') return fx(S, { familia: 9, moral: 4, energia: 6, davi: 2, ego: S.r.ego > 0 ? -4 : 0 });
     if (a === 'elenco') return fx(S, { vestiario: 9, moral: 4, energia: 2, ego: S.r.ego > 0 ? -3 : S.r.ego < -12 ? 2 : 0 });
     if (a === 'tecnico') return treina(S, 'video', Math.round(rnd(38, 62))).fx;
@@ -253,7 +254,8 @@ const Career = (() => {
     notes.push(...RC().avisa(S, m, rec0)); tick(S); if (!'WE'.includes(m.k)) { advance(S); notes.push(...CP().dataFifa(S)); } notes.push(...MC().confere(S, res, { won, lost })); if (m.k !== 'W') notes.push(...RM().passo(S)); if (m.k !== 'W' && S.r.fama >= 25) { const M = MK().momento(S), a = S.mem.jejum || 0; S.mem.jejum = M.jejum; if (M.atk && M.jejum > a && [4, 7, 10].includes(M.jejum)) notes.push(`${M.jejum} jogos sem marcar: a seleção e o mercado estão de olho`); } if (res.pro) notes.unshift(`Jogo decidido ${pens === null ? 'na prorrogação' : 'depois da prorrogação'}`); return { notes, pass, pens, duelo, tal, selo: m.k === 'L' ? selou(S) : null };
   }
   function title(S, nome, cid, k) { S.titles.push({ nome, k, year: S.year, club: cid, rafa: cid !== 'BRA' && S.rafa.club === cid }); fx(S, { torcida: 12, fama: 6, moral: 15, vestiario: 6 }); }
-  function tick(S) { const T = k => CT().tem(S, k); const ef = MC().efeito(S), vd = VD().semana(S); S.money = Math.max(0, S.money + S.salary + MC().renda(S) + CT().semana(S) + Math.min(S.money * ef.rende, S.salary * 1.5)); S.r.fama = Math.min(100, S.r.fama + ef.fama + vd.fama); S.r.moral = Math.min(100, S.r.moral + ef.moral + vd.moral); S.r.torcida = Math.min(100, S.r.torcida + ef.torcida + vd.torcida); if (T('assessor')) S.r.fama = Math.min(100, S.r.fama + .3); fx(S, { energia: (T('nutri') ? 14 : 11) + ef.energia + vd.energia, familia: (T('casa') ? -.6 : -1.2) + vd.familia, vestiario: -.45, davi: -.3 }); S.r.moral += (58 - S.r.moral) * .04; const teto = LEAGUES[club(S).lg].eu ? 100 : { B: 30, A: 58, POR: 75, SAU: 62 }[club(S).lg] || 45; if (S.r.fama > teto) S.r.fama -= (S.r.fama - teto) * .12; }
+  const LG = () => typeof Longe !== 'undefined' ? Longe : require('./longe.js');
+  function tick(S) { LG().passa(S); const T = k => CT().tem(S, k); const ef = MC().efeito(S), vd = VD().semana(S); S.money = Math.max(0, S.money + S.salary + MC().renda(S) + CT().semana(S) + Math.min(S.money * ef.rende, S.salary * 1.5)); S.r.fama = Math.min(100, S.r.fama + ef.fama + vd.fama); S.r.moral = Math.min(100, S.r.moral + ef.moral + vd.moral); S.r.torcida = Math.min(100, S.r.torcida + ef.torcida + vd.torcida); if (T('assessor')) S.r.fama = Math.min(100, S.r.fama + .3); fx(S, { energia: (T('nutri') ? 14 : 11) + ef.energia + vd.energia + (typeof Veterano !== 'undefined' ? Veterano : require('./veterano.js')).recupera(S), familia: (T('casa') ? -.6 : -1.2) + vd.familia, vestiario: -.45, davi: -.3 }); S.r.moral += (58 - S.r.moral) * .04; const teto = LEAGUES[club(S).lg].eu ? 100 : { B: 30, A: 58, POR: 75, SAU: 62 }[club(S).lg] || 45; if (S.r.fama > teto) S.r.fama -= (S.r.fama - teto) * .12; }
   function playCup(S, k, pass) { const c = S.cups[k], l = c.left.at(-1), n = []; for (let i = 0; i < l.length; i += 2) { const a = l[i], b = l[i + 1]; if (a === S.clubId || b === S.clubId) n.push(pass ? S.clubId : a === S.clubId ? b : a); else n.push(Math.random() < 1 / (1 + Math.exp((club(S, b).lvl - club(S, a).lvl) * .12)) ? a : b); } c.left.push(n); if (pass) mandoCopa(S, k); }
   function advance(S) { S.week++; while (S.week < SEQ.length && !has(S)) S.week++; }
   const over = S => S.week >= SEQ.length;
@@ -292,7 +294,7 @@ const Career = (() => {
     }
     for (const c of S.clubs) { if (!LEAGUES[c.lg]) continue; const [a, b] = LEAGUES[c.lg].r; c.lvl = clamp(c.lvl + rnd(-1.6, 1.6) + (c.id === S.clubId ? 1 + (pos <= 3 ? 1 : 0) + (ovr(S) - c.lvl) * .06 : 0), a, b); c.lvl = Math.round(c.lvl * 10) / 10; }
     S.rafa.ovr = clamp(S.rafa.ovr + rnd(3, 6) * (S.season < 5 ? 1.15 : S.season < 9 ? .45 : -.1), 50, 93);
-    if (S.age >= 31) for (const k in S.attrs) S.attrs[k] -= (k === 'rit' || k === 'fis' ? 1.7 : .7) * (S.age - 29) / 3;
+    if (S.age >= 31) for (const k in S.attrs) S.attrs[k] = Math.max(20, S.attrs[k] - (typeof Veterano !== 'undefined' ? Veterano : require('./veterano.js')).cai(S, k));
     S.review = { ...rec, patro: MC().vira(S), metas, selec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, joga, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
   }
   /* o que cada clube exige para contratar: um geral mínimo ligado ao nível do elenco dele, que sobe ou desce conforme notas, idade, vitrine, ambiente e carência na posição. Nada disso passa por cima do limite duro */
@@ -320,7 +322,9 @@ const Career = (() => {
     if (S.alvo && S.alvo !== me.id) { const c = club(S, S.alvo), r = res.find(x => x.id === S.alvo); if (r) r.alvo = true; else if (c && LEAGUES[c.lg] && aceita(S, c)) res.unshift(junta(c, { alvo: true, pq: 'O clube que você pediu ao seu empresário' })); }
     /* clubes maiores que já observam: o que falta para cada um */
     const lg = {}, olho = mundo.filter(c => c.lg !== 'SAU' && c.lvl > me.lvl && MK().porte(c) <= grau + 1 && !res.some(r => r.id === c.id) && !aceita(S, c)).map(c => ({ id: c.id, l: c.lvl, ...exige(S, c) })).filter(x => x.geral - o <= 7).sort((a, b) => MK().vitrine(S, club(S, b.id)) - MK().vitrine(S, club(S, a.id)) || a.geral - b.geral || b.l - a.l).filter(x => { const k = club(S, x.id).lg; return lg[k] ? false : lg[k] = 1; }).slice(0, 3).map(({ id, geral, fama }) => ({ id, geral, fama }));
-    const lista = res.map(x => CT().situa(S, x)), em = CT().emprestimo(S, lista); if (em) lista.push(em); return { fase: +MK().fase(S).toFixed(2), grau, stay: { id: me.id, sal: vence ? Math.max(Math.round(S.salary * (nota < 5.9 ? .85 : 1)), W(me)) : Math.max(S.salary, W(me)), luva: 0, vig: !vence, emp: !!ct.emp }, list: lista, olho };
+    /* o empresário sempre traz três clubes novos: se o mercado não completar, entram times do seu tamanho ou um pouco menores */
+    if (res.length < 3) { const pais = c => c.lg === me.lg ? 0 : LEAGUES[c.lg].eu === league(S).eu ? 2 : 6; res.push(...mundo.filter(c => c.lg !== 'SAU' && c.lvl <= Math.max(o, me.lvl) + 1 && !res.some(r => r.id === c.id)).map(c => [Math.abs(c.lvl - Math.min(o, me.lvl)) + pais(c) + rnd(4), c]).sort((a, b) => a[0] - b[0]).slice(0, 3 - res.length).map(q => junta(q[1]))); }
+    const lista = res.map(x => CT().situa(S, x)); { let f = 3 - lista.filter(x => x.situ !== 'barrada').length; for (const x of lista) if (f > 0 && x.situ === 'barrada') { x.situ = 'aceita'; f--; } } const em = CT().emprestimo(S, lista); if (em) lista.push(em); return { fase: +MK().fase(S).toFixed(2), grau, stay: { id: me.id, sal: vence ? Math.max(Math.round(S.salary * (nota < 5.9 ? .85 : 1)), W(me)) : Math.max(S.salary, W(me)), luva: 0, vig: !vence, emp: !!ct.emp, quer: !vence || !!ct.emp || nota >= 5.8 || o >= me.lvl - 4 || !lista.length }, list: lista, olho };
   }
   function sign(S, of) {
     const moved = of.id !== S.clubId; S.salary = of.sal; S.money += of.luva;

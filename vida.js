@@ -17,7 +17,7 @@ const Vida = (() => {
   /* a casa e o carro de antes entram no negócio por 70% do preço */
   const custo = (S, t, i) => { const l = t === 'casa' ? CASA : CARRO; return l[i].v - Math.round(l[de(S)[t]].v * .7); };
   const bens = S => { const v = de(S); return Math.round((CASA[v.casa].v + CARRO[v.carro].v) * .7); }, patrimonio = S => S.money + bens(S);
-  const lar = S => { const n = de(S).casa; return n ? CASA[n].cena : cr().league(S).eu ? 'apto' : 'casa'; }; // na Europa, o clube aluga um apartamento
+  const lar = S => { const n = de(S).casa; return n ? CASA[n].cena : (typeof Longe !== 'undefined' ? Longe : require('./longe.js')).fora(S) ? 'apto' : 'casa'; }; // na Europa, o clube aluga um apartamento
   /* devolve a cena da compra, ou nulo se ela já passou; falso quando o dinheiro não dá */
   function compra(S, t, i) {
     const v = de(S), o = t === 'casa' ? CASA[i] : t === 'carro' ? CARRO[i] : OBRA[i], c = t === 'obra' ? o.v : custo(S, t, i); if (!o || S.money < c || t !== 'obra' && i <= v[t] || t === 'obra' && tem(S, i)) return false; S.money = Math.round(S.money - c);
@@ -26,7 +26,7 @@ const Vida = (() => {
   }
   const txt = (S, f) => typeof f === 'function' ? f((typeof Story !== 'undefined' ? Story : require('./story.js')).ctx(S)) : f;
   /* o que tudo isso rende por semana */
-  const semana = S => { const v = de(S), b = Object.keys(v.b).length; return { energia: v.casa + (v.carro ? 1 : 0), moral: (v.casa > 1 ? .2 : 0) + (v.carro === 2 ? .3 : 0), fama: v.carro === 3 ? .12 : 0, torcida: b * .08, familia: v.casa === 3 ? .4 : 0 }; };
+  const semana = S => { const v = de(S), b = Object.keys(v.b).length; return { energia: v.casa + (v.carro ? 1 : 0), moral: (v.casa > 1 ? .2 : 0) + (v.carro === 2 ? .3 : 0), fama: v.carro === 3 ? .12 : 0, torcida: b * .08, familia: (v.casa === 3 ? .4 : 0) + ((L => L.fora(S) && L.junto(S).f ? .25 : 0)(typeof Longe !== 'undefined' ? Longe : require('./longe.js'))) }; };
   /* o que os cenários precisam saber */
   const cena = S => { const v = de(S), c = CARRO[v.carro]; return { casa: v.casa, carro: c.tipo ? { tipo: c.tipo, cor: c.cor } : null, reforma: tem(S, 'reforma'), oficina: !!v.f.oficina, quadra: !!v.b.quadra, tacas: [...new Set((S.titles || []).slice().reverse().map(t => t.nome))].slice(0, 5), num: S.num, nome: S.apelido, fama: S.r.fama }; };
   const migra = S => { if (!S.vida) { S.vida = { casa: S.money >= 3000 ? 1 : 0, carro: 0, f: {}, b: {} }; } };
@@ -37,7 +37,7 @@ const Vida = (() => {
     const degraus = (t, l) => l.map((o, i) => !i ? '' : i < v[t] ? '' : linha(t, i, o.n, o.d, custo(S, t, i), i === v[t] ? 'Comprado' : '', i > v[t] && v[t] ? `${C.fmt(o.v)}, com a troca ${t === 'casa' ? 'da atual' : 'do atual'}` : '')).join('');
     const obras = g => Object.entries(OBRA).filter(([, o]) => o.g === g).map(([k, o]) => linha('obra', k, txt(S, o.n), txt(S, o.d), o.v, tem(S, k) ? o.ano ? 'Feito este ano' : 'Feito' : '')).join('');
     const s = semana(S), rende = [s.energia && `${s.energia} de energia`, s.moral && 'um pouco de moral', s.fama && 'fama', s.torcida && 'carinho da torcida', s.familia && 'tempo com a família'].filter(Boolean);
-    return `<div class="wrap sem vida"><div><section><h2>Sua vida fora de campo</h2><p class="mut" style="margin:6px 0 18px">Guardado: <b class="nums">${C.fmt(S.money)}</b>${bens(S) ? ` · Casa e carro: <b class="nums">${C.fmt(bens(S))}</b>` : ''}</p><h3>Onde você mora</h3><p class="mut">Hoje: ${v.casa ? CASA[v.casa].n.toLowerCase() : C.league(S).eu ? 'apartamento alugado pelo clube' : 'casa da família'}. A sua sala muda nas cenas, com os seus troféus na estante.</p><ul class="inv">${degraus('casa', CASA)}</ul></section>
+    return `<div class="wrap sem vida"><div><section><h2>Sua vida fora de campo</h2><p class="mut" style="margin:6px 0 18px">Guardado: <b class="nums">${C.fmt(S.money)}</b>${bens(S) ? ` · Casa e carro: <b class="nums">${C.fmt(bens(S))}</b>` : ''}</p><h3>Onde você mora</h3><p class="mut">Hoje: ${v.casa ? CASA[v.casa].n.toLowerCase() : Longe.fora(S) ? 'apartamento alugado pelo clube' : 'casa da família'}. A sua sala muda nas cenas, com os seus troféus na estante.${Longe.fora(S) ? (j => ` ${j.f && j.d ? `${esc(S.famNome)} e ${esc(S.irmao)} moram com você.` : j.f ? `${esc(S.famNome)} mora com você. ${esc(S.irmao)} vem em visitas.` : j.d ? `${esc(S.irmao)} mora com você. ${esc(S.famNome)} vem em visitas.` : `${esc(S.famNome)} e ${esc(S.irmao)} ficaram no seu país e vêm em visitas.`}`)(Longe.junto(S)) : ''}</p><ul class="inv">${degraus('casa', CASA)}</ul></section>
 <section class="sec"><h3>Na garagem</h3><p class="mut">${v.carro ? `Hoje: ${CARRO[v.carro].n.toLowerCase()}.` : 'Você ainda vai de carona.'}</p><ul class="inv">${degraus('carro', CARRO)}</ul></section></div>
 <aside><section><h3>Pela família</h3><ul class="inv">${obras('f')}</ul></section><section class="sec"><h3>Pelo bairro</h3><ul class="inv">${obras('b')}</ul></section><section class="sec"><h3>O que isso rende</h3><p class="mut">${rende.length ? `Por semana: ${rende.join(', ')}.` : 'Nada ainda. Cada escolha aqui muda um pouco a sua semana e aparece nas cenas.'}${S.obj === 'casa' ? ' Casa e carro contam na sua promessa de mudar a vida da família.' : ''}</p></section></aside></div>`;
   }
