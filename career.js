@@ -277,11 +277,11 @@ const Career = (() => {
     S.wcDone = null; const tb = standings(S), lg = club(S).lg, pos = tb.findIndex(t => t.id === S.clubId) + 1, n = S.stats.j, avg = n ? S.stats.nota / n : 0, champ = pos === 1;
     if (champ) title(S, LEAGUES[lg].nome, S.clubId, lg); CP().fecha(S, champ); RC().fecha(S); const metas = CT().fecha(S), selec = CP().selecoes(S);
     S.mem.rafaAbaixo = pos < tb.findIndex(t => t.id === S.rafa.club) + 1 && S.rafa.club !== S.clubId;
-    const tit = S.titles.filter(t => t.year === S.year).length, t = LEAGUES[lg].tier;
-    const mine = clamp((avg - 6) * 26 + (S.stats.g + S.stats.a) * 1.1 + tit * 7 + (LEAGUES[lg].eu ? 24 : t * 5) + (ovr(S) - 80) * 1.2, 0, 130);
+    PR().fecha(S); const AS = PR().astro(S, avg, ovr(S), tb), mine = AS.v;
     const naEuropa = id => LEAGUES[id] && LEAGUES[id].cont === 'EU', joga = naEuropa(lg); // o prêmio mundial só olha para quem joga na Europa
     const rank = [{ n: S.nome, v: n >= 8 ? mine * (LEAGUES[lg].eu ? 1 : .8) : 0, me: 1 }, { n: S.amigo, v: (S.rafa.ovr - 80) * 1.6 + S.rafa.gols * 1.3 + rnd(28, 48) + (LEAGUES[club(S, S.rafa.club).lg].eu ? 12 : 0) }, ...RIVAIS(S.year).map(x => ({ n: x, v: rnd(70, 98) }))].filter(r => r.me ? joga : r.n !== S.amigo || naEuropa(club(S, S.rafa.club).lg)).sort((a, b) => b.v - a.v);
-    const astro = rank[0].me === 1; if (astro) { S.titles.push({ nome: 'Troféu Astro', k: 'astro', year: S.year, club: S.clubId, solo: true }); fx(S, { fama: 20, moral: 15 }); } PR().fecha(S);
+    if (rank[0].me && !AS.abre && rank[1]) { rank[0].v = rank[1].v - 1; rank.sort((a, b) => b.v - a.v); } // sem um feito dos grandes, a taça fica com outro
+    const astro = rank[0].me === 1; if (astro) { S.titles.push({ nome: 'Troféu Astro', k: 'astro', year: S.year, club: S.clubId, solo: true }); fx(S, { fama: 20, moral: 15 }); }
     const sobe = Object.values(LEAGUES).find(L => L.sub === lg), up = !!sobe && pos <= sobe.n, down = !!LEAGUES[lg].sub && pos > tb.length - LEAGUES[lg].n;
     const Q = LEAGUES[lg].intl, vaga = up || down || !Q ? null : lg === 'SAU' ? (pos <= 4 ? Q[0] : null) : pos <= Q[1] || (S.cups.N && S.cups.N.won) || (S.cups.I && S.cups.I.won) ? Q[0] : pos <= Q[3] ? Q[2] : null;
     S.intl = {}; for (const c of S.clubs) { const X = LEAGUES[c.lg]; if (!X || !X.intl || c.lg === lg) continue; const p = inLg(S, c.lg).sort((a, b) => b.lvl - a.lvl).indexOf(c) + 1; if (p <= (X.intl[1] || 3)) S.intl[c.id] = X.intl[0]; else if (p <= X.intl[3]) S.intl[c.id] = X.intl[2]; }
@@ -295,7 +295,7 @@ const Career = (() => {
     for (const c of S.clubs) { if (!LEAGUES[c.lg]) continue; const [a, b] = LEAGUES[c.lg].r; c.lvl = clamp(c.lvl + rnd(-1.6, 1.6) + (c.id === S.clubId ? 1 + (pos <= 3 ? 1 : 0) + (ovr(S) - c.lvl) * .06 : 0), a, b); c.lvl = Math.round(c.lvl * 10) / 10; }
     S.rafa.ovr = clamp(S.rafa.ovr + rnd(3, 6) * (S.season < 5 ? 1.15 : S.season < 9 ? .45 : -.1), 50, 93);
     if (S.age >= 31) for (const k in S.attrs) S.attrs[k] = Math.max(20, S.attrs[k] - (typeof Veterano !== 'undefined' ? Veterano : require('./veterano.js')).cai(S, k));
-    S.review = { ...rec, patro: MC().vira(S), metas, selec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, joga, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
+    S.review = { ...rec, patro: MC().vira(S), metas, selec, champ, up, down, para: up ? sobe.nome : down ? LEAGUES[LEAGUES[lg].sub].nome : '', vaga, astro, joga, feitos: joga ? AS.f.filter(x => x.ok).map(x => [x.n, x.p]) : null, abre: AS.abre, rank: rank.map(r => ({ n: r.n, v: Math.round(r.v), me: r.me })) }; return S.review;
   }
   /* o que cada clube exige para contratar: um geral mínimo ligado ao nível do elenco dele, que sobe ou desce conforme notas, idade, vitrine, ambiente e carência na posição. Nada disso passa por cima do limite duro */
   const carente = (S, c) => { if (S.vagas && S.vagas[c.id] === S.year) return true; let h = 7; for (const k of c.id + S.year + (POS[S.pos].gk ? 'G' : S.pos)) h = (h * 31 + k.charCodeAt(0)) >>> 0; return (h >>> 5) % 100 < 45; };

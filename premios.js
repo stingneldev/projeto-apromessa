@@ -39,11 +39,21 @@ const Premios = (() => {
     const lg = C().club(S).lg, A = liga(S), R = america(S), P = S.premios = { y: S.year, lg, xi: A && { nome: A.nome, l: A.xi }, prata: A && lg === 'A' ? A.top : null, rei: R }, ganha = (k, f) => { S.titles.push({ nome: NOME[k](S), k, year: S.year, club: S.clubId, solo: true }); C().fx(S, f); };
     if (A && A.meu >= 0) ganha('xi', { fama: 3, moral: 5, torcida: 3 }); if (P.prata && P.prata[0].me) ganha('prata', { fama: 8, moral: 10, torcida: 6 }); if (R && R.top[0].me) ganha('rei', { fama: 11, moral: 12, torcida: 8 }); return P;
   }
+  /* Troféu Astro: o ano é medido pela bola jogada e por feitos com peso. Sem um feito dos grandes (g), dá para ser finalista, mas não para ganhar */
+  const FEITOS = [
+    { k: 'copa', n: 'Ganhar a Copa do Mundo', p: 30, g: 1 }, { k: 'ucl', n: 'Ganhar a Champions League', p: 28, g: 1 }, { k: 'art', n: 'Ser artilheiro de uma das cinco grandes ligas', p: 20, g: 1 }, { k: 'def', n: 'Ter a defesa menos vazada de uma grande liga', p: 20, g: 1, tras: 1 },
+    { k: 'liga', n: 'Ser campeão de uma grande liga', p: 14 }, { k: 'dupla', n: 'Ganhar a liga e a copa do país no mesmo ano', p: 6, g: 1 }, { k: 'uel', n: 'Ganhar a Liga Europa', p: 8 }, { k: 'ca', n: 'Ganhar a Copa América', p: 8 }, { k: 'mun', n: 'Ganhar o Mundial de Clubes', p: 6 }, { k: 'xi', n: 'Entrar na seleção do campeonato', p: 6 }, { k: 'cn', n: 'Ganhar a copa do país', p: 5 }];
+  function feitos(S, tb = C().standings(S)) {
+    const L = C().league(S), t = new Set(S.titles.filter(x => x.year === S.year).map(x => x.nome)), xi = S.titles.some(x => x.year === S.year && x.k === 'xi'), eu = tb.find(x => x.id === S.clubId), a = C().artilheiros(S)[0], tras = (DEFESA[grupo(S.pos)] || 0) >= .8, joga = S.stats.j >= 8, liga = !!L.eu && t.has(L.nome), cn = !!L.copa && t.has(L.copa);
+    const ok = { copa: t.has('Copa do Mundo'), ucl: t.has('Champions League'), art: !!L.eu && joga && !!a && a.n === '@' && a.g > 0, def: !!L.eu && joga && !!eu && eu.j > 0 && tb.every(x => x.id === eu.id || x.gc > eu.gc), liga, dupla: liga && cn, uel: t.has('Liga Europa'), ca: t.has('Copa América'), mun: t.has('Mundial de Clubes'), xi, cn };
+    return FEITOS.filter(f => !f.tras || tras).map(f => ({ ...f, ok: !!ok[f.k] }));
+  }
+  function astro(S, media, ovr, tb) { const f = feitos(S, tb), g = S.stats.g + S.stats.a, v = Math.max(0, (media - 6) * 16 + g * .7 + (ovr - 80) * .8) + f.reduce((s, x) => s + (x.ok ? x.p : 0), 0); return { v: Math.min(130, v), abre: f.some(x => x.ok && x.g), f }; }
   const lugar = l => l ? l.findIndex(x => x.me) : -1;
   /* cerimônias a que você é convidado, na ordem em que acontecem */
   function convites(S) { const P = S.premios, o = []; if (!P || P.y !== S.year) return o; const p = lugar(P.prata), r = P.rei ? lugar(P.rei.top) : -1; if (P.prata) o.push(p === 0 ? 'prataVence' : p > 0 && p < 3 ? 'prataPerde' : lugar(P.xi.l) >= 0 ? 'onzeIdeal' : ''); o.push(r === 0 ? 'reiVence' : r > 0 && r < 3 ? 'reiPerde' : ''); return o.filter(Boolean); }
   const look = (S, x) => { const c = C().club(S, x.id), j = c && EL().de(c).find(q => q.nome === x.n); return j && j.look ? { ...j.look, num: j.num } : null; };
   const curto = n => { const l = n.split(' '); return l.length < 2 || n.length < 12 ? n : /^(Júnior|Jr\.?|Neto|Filho|Silva|Santos)$/.test(l.at(-1)) ? l.slice(-2).join(' ') : l.at(-1); };
-  return { fecha, convites, liga, america, XI, NOME, look, curto, lugar, grupo };
+  return { fecha, astro, feitos, FEITOS, convites, liga, america, XI, NOME, look, curto, lugar, grupo };
 })();
 if (typeof module !== 'undefined') module.exports = Premios;

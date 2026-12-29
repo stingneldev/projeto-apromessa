@@ -2,9 +2,9 @@
    Linhas: "D f: texto" (quem, expressão, fala; @ antes = por telefone) · "*: texto" (legenda) · "> comando" · {op:[…]} escolha · função(c) => mais linhas
    Comandos novos: "> cam tipo Q" escolhe o próximo plano · "> acao nome" roda uma sequência de futebol (ver acoes.js) */
 const Palco = (() => {
-  const QUEM = { E: 'eu', D: 'davi', F: 'fam', A: 'amigo', O: 'olavo', V: 'valeria', B: 'bia', H: 'homem', M: 'medica', C: 'caio', T: 'torcedor', Y: 'crianca', J: 'jovem', K: 'capitao', I: 'ingrid', P: 'pavel', L: 'luz', R: 'rival', N: 'narrador', G: 'mestre', X: 'tecnico' };
+  const QUEM = { E: 'eu', D: 'davi', F: 'fam', A: 'amigo', O: 'olavo', V: 'valeria', B: 'bia', H: 'homem', M: 'medica', C: 'caio', T: 'torcedor', Y: 'crianca', J: 'jovem', K: 'capitao', I: 'ingrid', P: 'pavel', L: 'luz', R: 'rival', N: 'narrador', G: 'mestre', X: 'tecnico', W: 'lenda' };
   const EXPR = { f: 'feliz', r: 'riso', t: 'triste', b: 'bravo', s: 'surpreso', p: 'pensa', i: 'ironico', c: 'choro', e: 'serio' };
-  const NOME = { olavo: 'Olavo Brandt', valeria: 'Valéria Prado', bia: 'Bia Nogueira', homem: 'Camisa Passada', medica: 'Doutora Lívia', caio: 'Caio Bomba', torcedor: 'Torcedor', crianca: 'Yasmin', jovem: 'Téo', capitao: 'Capitão Rubens', ingrid: 'Ingrid Vos', pavel: 'Pavel', luz: 'Luz', rival: 'Nando Farias', narrador: 'Transmissão', mestre: 'Helena Dutra' };
+  const NOME = { olavo: 'Olavo Brandt', valeria: 'Valéria Prado', bia: 'Bia Nogueira', homem: 'Camisa Passada', medica: 'Doutora Lívia', caio: 'Caio Bomba', torcedor: 'Torcedor', crianca: 'Yasmin', jovem: 'Téo', capitao: 'Capitão Rubens', ingrid: 'Ingrid Vos', pavel: 'Pavel', luz: 'Luz', rival: 'Nando Farias', narrador: 'Transmissão', mestre: 'Helena Dutra', lenda: 'Ídolo' };
   /* marcação: [x, z, giro ou null (vira para a conversa), postura]; s = cadeira; geral = câmera aberta [de, até, alvo]; lim = até onde a câmera pode ir */
   const PI = typeof Math !== 'undefined' ? Math.PI : 3, LUG = {
     quadra: { eu: [-.55, .1, null, 'firme'], p: [[.6, -.1, null, 'bolsos'], [1.5, .7, null, 'cruzados'], [-1.6, .6, null, 'firme']], geral: [[-4.4, 1.1, 5.6], [-3, 1.25, 4.6], [.2, 1.3, -.4]], lim: [-9, 9, -6, 7.6] },
@@ -53,7 +53,7 @@ const Palco = (() => {
     cancela(); const X = vivo = { morto: false }, S = o.S, c = o.c, esc = Art.esc, cfg = Match.cfg, V = (x, y, z) => new THREE.Vector3(x, y, z);
     root.innerHTML = `<section class="cine c3"><div class="quadro"></div><i class="tarja a"></i><i class="tarja b"></i><div class="carga" role="status"><span>Preparando a cena</span><i></i></div><div class="lembra" role="status"></div><div class="topc">${Som.volume('mini')}<button class="mini" id="histb">Falas</button><button class="mini" id="skip">Pular conversa</button></div><div class="cx"><div class="legenda" role="status"></div><div class="caixa" tabindex="-1"><div class="txt"><b class="nm"></b><p aria-live="polite"></p><span class="seta" aria-hidden="true"></span></div></div><div class="decide" hidden></div></div><div class="veu on"></div></section>`;
     const fx = o.fix || (t => t), el = root.firstChild, $ = q => el.querySelector(q), at = {}, hist = []; let avan = null, lugar = o.cena, pula = false, modoLivre = false, L = LUG[lugar], tem = Estudio.inicia(), acao = null; const E3 = Estudio, cam = E3.cam;
-    const nome = q => q === 'eu' ? S.apelido : q === 'davi' ? c.D : q === 'fam' ? c.F : q === 'amigo' ? S.amigo : q === 'rival' ? Career.nomeRival(S, 1) : q === 'tecnico' ? Tecnicos.de(Career.club(S)).nome : NOME[q];
+    const nome = q => q === 'eu' ? S.apelido : q === 'davi' ? c.D : q === 'fam' ? c.F : q === 'amigo' ? S.amigo : q === 'lenda' && S.heroi ? S.heroi.apelido : q === 'rival' ? Career.nomeRival(S, 1) : q === 'tecnico' ? Tecnicos.de(Career.club(S)).nome : NOME[q];
     const roupas = { ...(o.trajes || {}) }, traje = q => roupas[q] || (q === 'eu' ? o.traje : '');
 
     /* ---------- elenco ---------- */
